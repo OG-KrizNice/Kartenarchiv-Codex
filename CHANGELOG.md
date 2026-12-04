@@ -102,6 +102,6 @@ Erste stabile Version für Windows x64. Die Anwendung wird als portable EXE mit 
 
 Ein Klick auf einen GPS-Punkt, eine Fläche oder eine Linie klappt die Projektleiste links ein und öffnet die Details rechts. Ein Klick auf die freie Karte oder das Schließen-Symbol bringt die Projektleiste zurück. Auf kleinen Bildschirmen bleibt ein Teil der Karte über der Detailleiste sichtbar.
 
-## Unveröffentlicht
+## 1.0.2 - Theme Editor
 
 Einstellungen → Theme Editor ergänzt Farbwähler, Hex-Eingabe und Live-Vorschau für eigene Oberflächenfarben. Änderungen werden erst beim Speichern als eigenes Design aktiviert.
