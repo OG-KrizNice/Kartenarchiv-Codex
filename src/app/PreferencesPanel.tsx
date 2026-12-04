@@ -1,0 +1,194 @@
+import { UpdateSettings } from './UpdateSettings.tsx'
+import type { PasswordRequest } from './ArchivePasswordDialog.tsx'
+import { useEffect, useRef, useState } from 'react'
+import { languages, uiScales, maxClusterRadius, useLabel, useText } from './preferences.ts'
+import type { Preferences } from './preferences.ts'
+import { projects } from '../modules/projects/index.ts'
+import type { Project } from '../modules/projects/index.ts'
+import { archivePoints } from '../modules/points/index.ts'
+import { sources } from '../config/map.ts'
+import type { MapSource } from '../config/map.ts'
+import { readTheme, themeDocument } from '../themes/custom.ts'
+
+async function loadExportCategories(projectList: Project[]) {
+  const categories = await Promise.all(projectList.map(async project =>
+    (await archivePoints.listCategoryNames(project.id)).map(category => ({
+      ...category, projectId: project.id, projectName: project.name,
+    }))))
+  return categories.flat()
+}
+
+export function PreferencesPanel({ value, onChange, onClose, onImport, source, onSource, version, activeProjectId, requestPassword }: {
+  value: Preferences; onChange: (value: Preferences) => void; onClose: () => void; onImport: () => void; source: MapSource; onSource: (source: MapSource) => void; version?: string; activeProjectId: string; requestPassword: PasswordRequest
+}) {
+  const t = useText()
+  const l = useLabel()
+  const modal = useRef<HTMLDialogElement>(null)
+  const [list, setList] = useState<Project[]>([])
+  const [exportCategories, setExportCategories] = useState<Awaited<ReturnType<typeof loadExportCategories>>>([])
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [exportSelection, setExportSelection] = useState('')
+  const [categoryProjectId, setCategoryProjectId] = useState(activeProjectId)
+  const [pendingArchive, setPendingArchive] = useState<{ file: File; password: string; kind: 'category' | 'choose' } | null>(null)
+  const [importKind, setImportKind] = useState<'category' | 'project'>('category')
+  useEffect(() => {
+    modal.current?.showModal()
+    void refreshExportList().catch(() => setStatus('Exportliste konnte nicht vollständig geladen werden.'))
+  }, [])
+
+  async function refreshExportList() {
+    const projectList = await projects.list()
+    setList(projectList)
+    setExportCategories(await loadExportCategories(projectList))
+  }
+
+  const collator = new Intl.Collator(value.language, { sensitivity: 'base' })
+  const compareNames = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name)
+  const projectOptions = [...list].sort(compareNames).map(project => ({
+    key: JSON.stringify([project.id]), name: project.name, projectId: project.id, categoryId: undefined,
+  }))
+  const categoryOptions = [...exportCategories].sort((a, b) => compareNames(a, b) ||
+    collator.compare(a.projectName, b.projectName)).map(category => ({
+    key: JSON.stringify([category.projectId, category.id]), name: `${category.name} · ${category.projectName}`,
+    projectId: category.projectId, categoryId: category.id,
+  }))
+  const selectedExport = [...projectOptions, ...categoryOptions].find(option => option.key === exportSelection)
+
+  async function transfer(operation: () => Promise<void>) {
+    setBusy(true)
+    setStatus('')
+    try { await operation() }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Dateiübertragung fehlgeschlagen.') }
+    finally { setBusy(false) }
+  }
+
+  return <dialog ref={modal} className="settings-dialog" aria-labelledby="preferences-title" onCancel={event => {
+    event.preventDefault()
+    if (!busy) onClose()
+  }}>
+    <header className="settings-header">
+      <h2 id="preferences-title">{t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')}</h2>
+      <button type="button" className="settings-close" disabled={busy} onClick={onClose}
+        aria-label={t('Einstellungen schließen','Close settings','Fermer les paramètres','Cerrar ajustes','Chiudi impostazioni','Fechar configurações')}>×</button>
+    </header>
+    <div className="settings-fields settings-scroll">
+      <label>{t('Sprache','Language','Langue','Idioma','Lingua','Idioma')}
+        <select value={value.language} onChange={event => onChange({ ...value, language: event.target.value as Preferences['language'] })}>
+          {Object.entries(languages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
+      <label>{t('Oberflächengröße','Interface size','Taille de l’interface','Tamaño de interfaz','Dimensione interfaccia','Tamanho da interface')}
+        <select value={value.uiScale} onChange={event => onChange({ ...value, uiScale: Number(event.target.value) as Preferences['uiScale'] })}>
+          {uiScales.map(scale => <option key={scale} value={scale}>{scale} %</option>)}
+        </select>
+      </label>
+      <label>{t('Design','Theme','Thème','Tema','Tema','Tema')}
+        <select value={value.theme} onChange={event => onChange({ ...value, theme: event.target.value as Preferences['theme'] })}>
+          <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
+          <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
+          <option value="custom">{t('Eigenes Design','Custom theme','Thème personnalisé','Tema personalizado','Tema personalizzato','Tema personalizado')}</option>
+          <option value="gta">GTA 6 · Neon Coast</option>
+          <option value="minecraft">Minecraft · Blockwerk</option>
+          <option value="diablo">Diablo · Glut</option>
+          <option value="contrast">{t('Kontrast','Contrast','Contraste','Contraste','Contrasto','Contraste')}</option>
+        </select>
+      </label>
+      <div className="settings-fields">
+        <a download="kartenarchiv-design.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(themeDocument(value.customTheme), null, 2))}>
+          {t('Designvorlage herunterladen','Download theme template','Télécharger le modèle','Descargar plantilla','Scarica modello','Baixar modelo')}
+        </a>
+        <label>{t('Design-JSON laden','Load theme JSON','Charger le thème JSON','Cargar tema JSON','Carica tema JSON','Carregar tema JSON')}
+          <input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void transfer(async () => {
+              if (file.size > 16384) throw new Error('Die Design-Datei darf höchstens 16 KB groß sein.')
+              const customTheme = readTheme(JSON.parse(await file.text()))
+              onChange({ ...value, theme: 'custom', customTheme })
+            })
+          }} />
+        </label>
+      </div>
+      <label>{l('Kartenquelle')}
+        <select value={source} onChange={event => onSource(event.target.value as MapSource)}>
+          {Object.entries(sources).map(([id, entry]) => <option key={id} value={id}>{entry.name}</option>)}
+        </select>
+      </label>
+      <label>{t('Gruppierungsradius','Cluster radius','Rayon de regroupement','Radio de agrupación','Raggio di raggruppamento','Raio de agrupamento')} · {value.clusterRadius} px
+        <input type="range" min="20" max={maxClusterRadius} step="4" value={value.clusterRadius}
+          onChange={event => onChange({ ...value, clusterRadius: Number(event.target.value) })} />
+      </label>
+      <label>{t('Exportauswahl','Export selection','Sélection à exporter','Selección de exportación','Selezione esportazione','Seleção de exportação')}
+        <select disabled={busy} value={selectedExport?.key ?? ''} onChange={event => setExportSelection(event.target.value)}>
+          <option value="">—</option>
+          <optgroup label={t('Projekte','Projects','Projets','Proyectos','Progetti','Projetos')}>
+            {projectOptions.map(option => <option key={option.key} value={option.key}>{option.name}</option>)}
+          </optgroup>
+          {!!categoryOptions.length && <optgroup label={l('Kategorien')}>
+            {categoryOptions.map(option => <option key={option.key} value={option.key}>{option.name}</option>)}
+          </optgroup>}
+        </select>
+      </label>
+      <button disabled={busy || !selectedExport} onClick={() => selectedExport && void transfer(async () => {
+        const { exportProject } = await import('../modules/backup/index.ts')
+        const password = await requestPassword('export')
+        if (password !== undefined) await exportProject(selectedExport.projectId, selectedExport.categoryId, password)
+      })}>{t('Exportieren','Export','Exporter','Exportar','Esporta','Exportar')}</button>
+      <button disabled={busy || !list.length} onClick={() => void transfer(async () => {
+        const { exportAllProjects } = await import('../modules/backup/index.ts')
+        const password = await requestPassword('export')
+        if (password !== undefined) await exportAllProjects(password)
+      })}>{t('Alle Projekte exportieren','Export all projects','Exporter tous les projets','Exportar todos los proyectos','Esporta tutti i progetti','Exportar todos os projetos')}</button>
+      <label>Archiv importieren
+        <input disabled={busy} type="file" accept=".zip,.mka,application/zip" onChange={event => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void transfer(async () => {
+            setPendingArchive(null)
+            const { importProjects, archiveNeedsPassword, inspectArchive } = await import('../modules/backup/index.ts')
+            const password = await archiveNeedsPassword(file) ? await requestPassword('import') : ''
+            if (password === undefined) return
+            const kind = await inspectArchive(file, password)
+            if (kind !== 'project') {
+              setPendingArchive({ file, password, kind })
+              setImportKind(kind === 'category' ? 'category' : 'project')
+              return
+            }
+            const imported = await importProjects(file, password)
+            onImport()
+            await refreshExportList()
+            setStatus(imported.map(project => project.name).join(', ') + ' ✓')
+          })
+        }} />
+      </label>
+      {pendingArchive && <>
+        {pendingArchive.kind === 'choose' && <label>Archivtyp
+          <select value={importKind} onChange={event => setImportKind(event.target.value === 'category' ? 'category' : 'project')}>
+            <option value="project">Projekt</option><option value="category">Kategorie</option>
+          </select>
+        </label>}
+        {importKind === 'category' && <label>Zielprojekt
+          <select value={categoryProjectId} onChange={event => setCategoryProjectId(event.target.value)}>
+            <option value="">Bitte wählen</option>
+            {list.filter(project => !project.archived).map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+        </label>}
+        <button disabled={busy || (importKind === 'category' && !categoryProjectId)} onClick={() => void transfer(async () => {
+          const { importCategory, importProjects } = await import('../modules/backup/index.ts')
+          const { file, password } = pendingArchive
+          const name = importKind === 'category' ? await importCategory(file, categoryProjectId, password)
+            : (await importProjects(file, password)).map(project => project.name).join(', ')
+          setPendingArchive(null)
+          onImport()
+          await refreshExportList()
+          setStatus(name + ' ✓')
+        })}>Importieren</button>
+      </>}
+      <UpdateSettings version={version} />
+      <small>Version {version} · {t('Suche über','Search by','Recherche via','Búsqueda por','Ricerca via','Busca via')} <a href="https://versatiles.org/">VersaTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></small>
+      {status && <p role="status">{status}</p>}
+      <button disabled={busy} onClick={onClose}>{t('Schließen','Close','Fermer','Cerrar','Chiudi','Fechar')}</button>
+    </div>
+  </dialog>
+}

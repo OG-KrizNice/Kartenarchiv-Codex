@@ -1,0 +1,3 @@
+# Designsystem
+Deutsch, Dark Mode. Desktop: Kopfzeile mit Suche, links Projekte/Kategorien, Mitte Karte, rechts einklappbare Details, Statusleiste. Mobil: Karte, untere Navigation, ausklappbare Listen/Details. Offline bleibt Listenansicht nutzbar.
+CSS-Tokens: background #10151e, surface #18212e, primary #2563eb, success #4ade80, warning #fbbf24, error #ef4444, text #f1f5f9. Kontraste prüfen, sichtbarer Tastaturfokus, Touch-Ziele möglichst 44px, semantische Labels, keine Statusinformation nur über Farbe. Lokale Schrift/Systemfont. Wiederverwendbare Dialoge, Eingaben, Buttons, Fehler- und Leerzustände. Designwerte Vorschlag.

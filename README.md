@@ -10,10 +10,11 @@
 
 Deine Archivdaten bleiben lokal auf deinem Computer. Projekte und Kategorien lassen sich importieren und exportieren; Exporte können mit einem Passwort verschlüsselt werden. Kartenhintergrund und Ortssuche benötigen eine Internetverbindung.
 
+Ein Klick auf ein Objekt der Karte zeigt seine Details rechts. Ein Klick auf freie Karte öffnet die Projektleiste wieder.
+
 ### Windows-Download
 
-- [Mein Kartenarchiv 1.0.0 für Windows x64 (.exe)](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/download/1.0.0/Mein-Kartenarchiv-1.0.0-Windows-x64.exe)
-- [Quellcode und Projektdateien (.zip)](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/download/1.0.0/Mein-Kartenarchiv-1.0.0.zip)
+[Aktuelle Version für Windows x64](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/latest)
 
 Die EXE benötigt kein installiertes Node.js. Chrome oder Microsoft Edge muss auf dem Computer verfügbar sein. Die EXE startet die lokale Anwendung und speichert ihre Daten im Windows-Benutzerprofil. Beende eine ältere Version vor dem Austausch der EXE.
 
@@ -23,10 +24,11 @@ Die EXE benötigt kein installiertes Node.js. Chrome oder Microsoft Edge muss au
 
 Your archive data stays on your computer. Projects and categories can be imported and exported; exports can be protected with a password. The basemap and place search require an internet connection.
 
+Click a map object to see its details on the right. Click an empty spot on the map to return to the project sidebar.
+
 ### Windows download
 
-- [Mein Kartenarchiv 1.0.0 for Windows x64 (.exe)](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/download/1.0.0/Mein-Kartenarchiv-1.0.0-Windows-x64.exe)
-- [Source code and project files (.zip)](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/download/1.0.0/Mein-Kartenarchiv-1.0.0.zip)
+[Latest release for Windows x64](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/latest)
 
 The EXE does not require Node.js. Chrome or Microsoft Edge must be installed. It launches the local application and stores its data in the Windows user profile. Close an older version before replacing the EXE.
 
