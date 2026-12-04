@@ -1,8 +1,18 @@
+import type { CSSProperties } from 'react'
+
 export const template = {
   background: '#10151e', surface: '#18212e', text: '#f1f5f9', muted: '#bac7d8',
   line: '#526179', raised: '#243143', primary: '#2563eb', focus: '#fbbf24', error: '#fda4af',
 }
 export type CustomTheme = typeof template
+
+export function isThemeColor(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+}
+
+export function themeVariables(colors: CustomTheme): CSSProperties {
+  return Object.fromEntries(Object.entries(colors).map(([key, color]) => [`--${key}`, color])) as CSSProperties
+}
 
 export function readTheme(value: unknown): CustomTheme {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Das Design muss ein JSON-Objekt sein.')
@@ -11,7 +21,7 @@ export function readTheme(value: unknown): CustomTheme {
   for (const key of Object.keys(template) as (keyof CustomTheme)[]) {
     if (!Object.hasOwn(input, key)) continue
     const color = input[key]
-    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) {
+    if (!isThemeColor(color)) {
       throw new Error(`Ungültiger Farbwert für ${key}. Verwende #RRGGBB.`)
     }
     result[key] = color

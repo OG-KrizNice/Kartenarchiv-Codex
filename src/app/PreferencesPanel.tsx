@@ -1,3 +1,4 @@
+import { ThemeEditor } from './ThemeEditor.tsx'
 import { UpdateSettings } from './UpdateSettings.tsx'
 import type { PasswordRequest } from './ArchivePasswordDialog.tsx'
 import { useEffect, useRef, useState } from 'react'
@@ -28,6 +29,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
   const [exportCategories, setExportCategories] = useState<Awaited<ReturnType<typeof loadExportCategories>>>([])
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editingTheme, setEditingTheme] = useState(false)
   const [exportSelection, setExportSelection] = useState('')
   const [categoryProjectId, setCategoryProjectId] = useState(activeProjectId)
   const [pendingArchive, setPendingArchive] = useState<{ file: File; password: string; kind: 'category' | 'choose' } | null>(null)
@@ -95,6 +97,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
         </select>
       </label>
       <div className="settings-fields">
+        <button type="button" disabled={busy} onClick={() => setEditingTheme(true)}>Theme Editor</button>
         <a download="kartenarchiv-design.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(themeDocument(value.customTheme), null, 2))}>
           {t('Designvorlage herunterladen','Download theme template','Télécharger le modèle','Descargar plantilla','Scarica modello','Baixar modelo')}
         </a>
@@ -190,5 +193,10 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
       {status && <p role="status">{status}</p>}
       <button disabled={busy} onClick={onClose}>{t('Schließen','Close','Fermer','Cerrar','Chiudi','Fechar')}</button>
     </div>
+    {editingTheme && <ThemeEditor colors={value.customTheme} onClose={() => setEditingTheme(false)}
+      onSave={customTheme => {
+        onChange({ ...value, theme: 'custom', customTheme })
+        setEditingTheme(false)
+      }} />}
   </dialog>
 }

@@ -19,7 +19,7 @@ import type { PasswordRequest } from './ArchivePasswordDialog.tsx'
 import { defaults, themes, uiScales, maxClusterRadius, languages, LocaleContext, textFor, labelFor } from './preferences.ts'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Preferences } from './preferences.ts'
-import { readTheme, template } from '../themes/custom.ts'
+import { readTheme, template, themeVariables } from '../themes/custom.ts'
 
 const ArchiveMap = lazy(() => import('../modules/map/index.tsx'))
 const viewKey = 'map.view'
@@ -480,9 +480,7 @@ export function App() {
 
   return <LocaleContext.Provider value={preferences.language}><div className="app" data-theme={preferences.theme}
     style={{
-      ...(preferences.theme === 'custom' ? Object.fromEntries(
-        Object.entries(preferences.customTheme ?? template).map(([key, color]) => [`--${key}`, color]),
-      ) : {}),
+      ...(preferences.theme === 'custom' ? themeVariables(preferences.customTheme ?? template) : {}),
       '--ui-scale': preferences.uiScale / 100,
     } as CSSProperties}>
     {!projectId && <header className="topbar">
