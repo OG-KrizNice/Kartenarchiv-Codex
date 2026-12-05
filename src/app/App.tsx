@@ -20,6 +20,7 @@ import { defaults, themes, uiScales, maxClusterRadius, languages, LocaleContext,
 import type { CSSProperties, ReactNode } from 'react'
 import type { Preferences } from './preferences.ts'
 import { readTheme, template, themeVariables } from '../themes/custom.ts'
+import { resolveThemeMode, restoreSharedThemes, sharedThemeVariables } from '../themes/shared.ts'
 
 const ArchiveMap = lazy(() => import('../modules/map/index.tsx'))
 const viewKey = 'map.view'
@@ -31,6 +32,14 @@ const version = document.querySelector<HTMLMetaElement>('meta[name=archive-versi
 
 export function App() {
   const [preferences, setPreferences] = useState(defaults)
+  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const scheme = matchMedia('(prefers-color-scheme: dark)')
+    const updateScheme = () => setSystemDark(scheme.matches)
+    updateScheme()
+    scheme.addEventListener('change', updateScheme)
+    return () => scheme.removeEventListener('change', updateScheme)
+  }, [])
   const [showSettings, setShowSettings] = useState(false)
   const [passwordDialog, setPasswordDialog] = useState<{
     mode: Parameters<PasswordRequest>[0]; resolve: (password?: string) => void
@@ -160,9 +169,14 @@ export function App() {
     settings.get('ui.preferences').then(raw => {
       if (!raw || typeof raw !== 'object') return
       const value = raw as Partial<Preferences>
+      const sharedThemes = restoreSharedThemes(value.sharedThemes)
+      const activeSharedThemeId = sharedThemes.find(entry => entry.id === value.activeSharedThemeId)?.id
       setPreferences({
         language: value.language && Object.hasOwn(languages, value.language) ? value.language : defaults.language,
-        theme: value.theme && themes.includes(value.theme) ? value.theme : defaults.theme,
+        theme: value.theme === 'shared' && !activeSharedThemeId ? 'system'
+          : value.theme && themes.includes(value.theme) ? value.theme : defaults.theme,
+        sharedThemes,
+        activeSharedThemeId,
         clusterRadius: typeof value.clusterRadius === 'number' && value.clusterRadius >= 20 && value.clusterRadius <= maxClusterRadius
           ? value.clusterRadius : defaults.clusterRadius,
         uiScale: value.uiScale && uiScales.includes(value.uiScale) ? value.uiScale : defaults.uiScale,
@@ -478,9 +492,14 @@ export function App() {
     })
   }
 
-  return <LocaleContext.Provider value={preferences.language}><div className="app" data-theme={preferences.theme}
+  const shared = preferences.theme === 'shared'
+    ? preferences.sharedThemes.find(entry => entry.id === preferences.activeSharedThemeId)?.design : undefined
+  const sharedMode = shared ? resolveThemeMode(shared.mode, systemDark) : undefined
+  const displayTheme = sharedMode ?? (preferences.theme === 'system' ? resolveThemeMode('system', systemDark) : preferences.theme)
+  return <LocaleContext.Provider value={preferences.language}><div className="app" data-theme={displayTheme} data-shared-theme={shared ? '' : undefined}
     style={{
       ...(preferences.theme === 'custom' ? themeVariables(preferences.customTheme ?? template) : {}),
+      ...(shared && sharedMode ? sharedThemeVariables(shared, sharedMode) : {}),
       '--ui-scale': preferences.uiScale / 100,
     } as CSSProperties}>
     {!projectId && <header className="topbar">

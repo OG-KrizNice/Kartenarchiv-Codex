@@ -28,7 +28,7 @@ button:disabled { cursor: default; opacity: .65; }
 button[aria-pressed="true"] { border-color: #93c5fd; background: #294466; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 a { color: #a8d0ff; }
-.primary { background: var(--primary); color: white; border-color: #6d99ff; }
+.primary { background: var(--primary); color: var(--onPrimary, white); border-color: #6d99ff; }
 .danger { background: #92253b; color: white; }
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar, .map-toolbar, .panel-heading, .map-footer, .notice {
@@ -330,3 +330,8 @@ h2.category-heading { cursor: default; }
 }
 .theme-color-row input[type="color"] { width: 100%; min-width: 0; padding: .2rem; cursor: pointer; }
 .theme-color-row input[type="text"] { width: 100%; min-width: 0; font-family: ui-monospace, monospace; }
+
+.theme-collection { list-style: none; display: grid; gap: .25rem; padding: 0; margin: 0; }
+.theme-collection li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.theme-collection button { min-width: 44px; padding: .2rem .55rem; }
+.app[data-shared-theme] a { color: var(--text); text-decoration: underline; }

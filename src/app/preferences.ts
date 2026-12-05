@@ -1,13 +1,14 @@
 import type { CustomTheme } from '../themes/custom.ts'
+import type { ThemeEntry } from '../themes/shared.ts'
 import { createContext, useContext } from 'react'
 
 export const languages = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', pt: 'Português' }
 export type Locale = keyof typeof languages
-export const themes = ['dark', 'light', 'contrast', 'custom', 'gta', 'minecraft', 'diablo'] as const
+export const themes = ['system', 'dark', 'light', 'contrast', 'custom', 'gta', 'minecraft', 'diablo', 'shared'] as const
 export const uiScales = [50, 75, 90, 100] as const
-export type Preferences = { language: Locale; theme: (typeof themes)[number]; clusterRadius: number; customTheme?: CustomTheme; uiScale: (typeof uiScales)[number] }
+export type Preferences = { language: Locale; theme: (typeof themes)[number]; clusterRadius: number; customTheme?: CustomTheme; sharedThemes: ThemeEntry[]; activeSharedThemeId?: string; uiScale: (typeof uiScales)[number] }
 export const maxClusterRadius = 420
-export const defaults: Preferences = { language: 'de', theme: 'dark', clusterRadius: 48, uiScale: 90 }
+export const defaults: Preferences = { language: 'de', theme: 'dark', clusterRadius: 48, sharedThemes: [], uiScale: 90 }
 export const LocaleContext = createContext<Locale>('de')
 export function textFor(language: Locale) {
   return (de: string, en: string, fr: string, es: string, it: string, pt: string) =>

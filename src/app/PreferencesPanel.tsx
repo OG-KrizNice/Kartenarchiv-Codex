@@ -10,6 +10,7 @@ import { archivePoints } from '../modules/points/index.ts'
 import { sources } from '../config/map.ts'
 import type { MapSource } from '../config/map.ts'
 import { readTheme, themeDocument } from '../themes/custom.ts'
+import { isSharedTheme, maxThemes, readSharedTheme } from '../themes/shared.ts'
 
 async function loadExportCategories(projectList: Project[]) {
   const categories = await Promise.all(projectList.map(async project =>
@@ -24,6 +25,8 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
 }) {
   const t = useText()
   const l = useLabel()
+  const activeSharedTheme = value.theme === 'shared'
+    ? value.sharedThemes.find(entry => entry.id === value.activeSharedThemeId) : undefined
   const modal = useRef<HTMLDialogElement>(null)
   const [list, setList] = useState<Project[]>([])
   const [exportCategories, setExportCategories] = useState<Awaited<ReturnType<typeof loadExportCategories>>>([])
@@ -86,7 +89,13 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
         </select>
       </label>
       <label>{t('Design','Theme','Thème','Tema','Tema','Tema')}
-        <select value={value.theme} onChange={event => onChange({ ...value, theme: event.target.value as Preferences['theme'] })}>
+        <select value={activeSharedTheme ? 'shared:' + activeSharedTheme.id : value.theme} onChange={event => {
+          const selected = event.target.value
+          onChange(selected.startsWith('shared:')
+            ? { ...value, theme: 'shared', activeSharedThemeId: selected.slice(7) }
+            : { ...value, theme: selected as Preferences['theme'], activeSharedThemeId: undefined })
+        }}>
+          <option value="system">System</option>
           <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
           <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
           <option value="custom">{t('Eigenes Design','Custom theme','Thème personnalisé','Tema personalizado','Tema personalizzato','Tema personalizado')}</option>
@@ -94,8 +103,30 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
           <option value="minecraft">Minecraft · Blockwerk</option>
           <option value="diablo">Diablo · Glut</option>
           <option value="contrast">{t('Kontrast','Contrast','Contraste','Contraste','Contrasto','Contraste')}</option>
+          {value.sharedThemes.map(entry => <option key={entry.id} value={'shared:' + entry.id}>{entry.design.name}</option>)}
         </select>
       </label>
+      {activeSharedTheme && <label>{t('Darstellungsmodus','Appearance mode','Mode d’affichage','Modo visual','Modalità di visualizzazione','Modo de visualização')}
+        <select value={activeSharedTheme.design.mode} onChange={event => {
+          const mode = event.target.value
+          if (mode !== 'light' && mode !== 'dark' && mode !== 'system') return
+          onChange({ ...value, sharedThemes: value.sharedThemes.map(entry => entry.id === activeSharedTheme.id
+            ? { ...entry, design: { ...entry.design, mode } } : entry) })
+        }}>
+          <option value="system">System</option>
+          <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
+          <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
+        </select>
+      </label>}
+      {!!value.sharedThemes.length && <ul className="theme-collection" aria-label={t('Importierte Designs','Imported themes','Thèmes importés','Temas importados','Temi importati','Temas importados')}>
+        {value.sharedThemes.map(entry => <li key={entry.id}><span>{entry.design.name}</span>
+          <button type="button" disabled={busy} title={t('Design entfernen','Remove theme','Supprimer le thème','Quitar tema','Rimuovi tema','Remover tema')}
+            aria-label={t('Design entfernen','Remove theme','Supprimer le thème','Quitar tema','Rimuovi tema','Remover tema') + ': ' + entry.design.name}
+            onClick={() => onChange({
+              ...value, sharedThemes: value.sharedThemes.filter(theme => theme.id !== entry.id),
+              ...(activeSharedTheme?.id === entry.id ? { theme: 'system', activeSharedThemeId: undefined } : {}),
+            })}>×</button></li>)}
+      </ul>}
       <div className="settings-fields">
         <button type="button" disabled={busy} onClick={() => setEditingTheme(true)}>Theme Editor</button>
         <a download="kartenarchiv-design.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(themeDocument(value.customTheme), null, 2))}>
@@ -107,8 +138,16 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
             event.target.value = ''
             if (file) void transfer(async () => {
               if (file.size > 16384) throw new Error('Die Design-Datei darf höchstens 16 KB groß sein.')
-              const customTheme = readTheme(JSON.parse(await file.text()))
-              onChange({ ...value, theme: 'custom', customTheme })
+              const data: unknown = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
+              if (isSharedTheme(data)) {
+                if (value.sharedThemes.length >= maxThemes) throw new Error('Die Sammlung enthält bereits 64 Designs.')
+                const design = readSharedTheme(data, file.name.replace(/\.json$/i, '').trim() || 'Importiertes Design')
+                const id = crypto.randomUUID()
+                onChange({ ...value, theme: 'shared', activeSharedThemeId: id, sharedThemes: [...value.sharedThemes, { id, design }] })
+              } else {
+                const customTheme = readTheme(data)
+                onChange({ ...value, theme: 'custom', customTheme, activeSharedThemeId: undefined })
+              }
             })
           }} />
         </label>
