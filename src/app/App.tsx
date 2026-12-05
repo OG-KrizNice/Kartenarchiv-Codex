@@ -20,10 +20,12 @@ import { defaults, themes, uiScales, maxClusterRadius, languages, LocaleContext,
 import type { CSSProperties, ReactNode } from 'react'
 import type { Preferences } from './preferences.ts'
 import { readTheme, template, themeVariables } from '../themes/custom.ts'
-import { resolveThemeMode, restoreSharedThemes, sharedThemeVariables } from '../themes/shared.ts'
+import { readSharedTheme, resolveThemeMode, restoreSharedThemes, sharedThemeVariables } from '../themes/shared.ts'
+import blurpleDocument from '../themes/blurple-studio.json'
 
 const ArchiveMap = lazy(() => import('../modules/map/index.tsx'))
 const viewKey = 'map.view'
+const blurple = readSharedTheme(blurpleDocument)
 type PointOrder = 'default' | 'name' | 'name-desc' | 'newest' | 'oldest' | 'id'
 type CategoryOrder = 'manual' | 'name' | 'name-desc' | 'id' | 'count' | 'count-asc'
 type ArchiveOrder = { categories: CategoryOrder; points: Record<string, PointOrder> }
@@ -177,6 +179,7 @@ export function App() {
           : value.theme && themes.includes(value.theme) ? value.theme : defaults.theme,
         sharedThemes,
         activeSharedThemeId,
+        blurpleMode: value.blurpleMode === 'light' || value.blurpleMode === 'dark' ? value.blurpleMode : 'system',
         clusterRadius: typeof value.clusterRadius === 'number' && value.clusterRadius >= 20 && value.clusterRadius <= maxClusterRadius
           ? value.clusterRadius : defaults.clusterRadius,
         uiScale: value.uiScale && uiScales.includes(value.uiScale) ? value.uiScale : defaults.uiScale,
@@ -492,11 +495,14 @@ export function App() {
     })
   }
 
-  const shared = preferences.theme === 'shared'
+  const shared = preferences.theme === 'blurple' ? blurple : preferences.theme === 'shared'
     ? preferences.sharedThemes.find(entry => entry.id === preferences.activeSharedThemeId)?.design : undefined
-  const sharedMode = shared ? resolveThemeMode(shared.mode, systemDark) : undefined
+  const sharedMode = shared
+    ? resolveThemeMode(preferences.theme === 'blurple' ? preferences.blurpleMode ?? blurple.mode : shared.mode, systemDark) : undefined
+  const studioLayout = shared?.name === blurple.name
+  const settingsLabel = t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')
   const displayTheme = sharedMode ?? (preferences.theme === 'system' ? resolveThemeMode('system', systemDark) : preferences.theme)
-  return <LocaleContext.Provider value={preferences.language}><div className="app" data-theme={displayTheme} data-shared-theme={shared ? '' : undefined}
+  return <LocaleContext.Provider value={preferences.language}><div className="app" data-theme={displayTheme} data-shared-theme={shared ? '' : undefined} data-skin={studioLayout ? 'blurple-studio' : undefined}
     style={{
       ...(preferences.theme === 'custom' ? themeVariables(preferences.customTheme ?? template) : {}),
       ...(shared && sharedMode ? sharedThemeVariables(shared, sharedMode) : {}),
@@ -515,6 +521,20 @@ export function App() {
       </div>
       <main className="workspace" data-tab={tab} data-details={!!selectedPoint}>
       <aside className="projects" aria-label="Projektinhalte" inert={!!selectedPoint}>
+        {studioLayout && <nav className="studio-rail" aria-label={t('Schnellzugriff','Quick access','Accès rapide','Acceso rápido','Accesso rapido','Acesso rápido')}>
+          <button type="button" aria-label={l('Zur Projektübersicht')} title={l('Zur Projektübersicht')} onClick={() => selectProject('')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <path d="M3 7h6l2 2h10v10H3zM3 7V5h7l2 2h7v2" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <button type="button" aria-label={settingsLabel} title={settingsLabel} onClick={() => setShowSettings(true)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+              <path d="M8 5v4m8 1v4m-6 1v4" strokeWidth="2.75" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </nav>}
+        <div className="studio-project-group">
         <button className="project-back" onClick={() => selectProject('')}>{l('Zur Projektübersicht')}</button>
         <div className="category-card category-heading">
           <h2>{l('Kategorien')}</h2>
@@ -540,6 +560,7 @@ export function App() {
           </select>
         </div>
         {renderCategories()}
+        </div>
       </aside>
       <section className="map-panel" aria-label="Kartenansicht">
         <div className="map-searches">
@@ -625,7 +646,7 @@ export function App() {
           <span className="connection-text">{online ? 'Online' : 'Offline'}</span>
         </span>
       </div>
-      <button onClick={() => setShowSettings(true)}>⚙ {t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')}</button>
+      <button className="footer-settings" onClick={() => setShowSettings(true)}>⚙ {t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')}</button>
     </footer>
     {showSettings && <PreferencesPanel requestPassword={requestPassword} activeProjectId={projectId} value={preferences} onChange={changePreferences}
       source={view?.source ?? defaultView.source} onSource={source => changeView({ source })} version={version}
