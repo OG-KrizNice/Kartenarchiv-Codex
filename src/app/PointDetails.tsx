@@ -1,9 +1,11 @@
+import { useText } from './preferences.ts'
 import { useEffect, useState } from 'react'
 import { archivePoints } from '../modules/points/index.ts'
 import type { Point } from '../modules/points/index.ts'
 import { geometryLabel } from '../core/contracts/area.ts'
 
 export function PointGallery({ point, preview = false }: { point: Point; preview?: boolean }) {
+  const t = useText()
   const [images, setImages] = useState<{ name: string; url: string }[]>([])
   const [error, setError] = useState(false)
 
@@ -25,8 +27,8 @@ export function PointGallery({ point, preview = false }: { point: Point; preview
   }, [point])
 
   if (preview && !images.length) return null
-  return <div className={preview ? 'point-gallery gallery-preview' : 'point-gallery'} aria-label="Fotogalerie">
-    {error && !preview && <p role="alert">Die Bilder konnten nicht geladen werden.</p>}
+  return <div className={preview ? 'point-gallery gallery-preview' : 'point-gallery'} aria-label={t("Fotogalerie")}>
+    {error && !preview && <p role="alert">{t("Die Bilder konnten nicht geladen werden.")}</p>}
     {(preview ? images.slice(0, 8) : images).map(image => preview
       ? <img key={image.url} src={image.url} alt={image.name} loading="lazy" />
       : <a key={image.url} href={image.url} target="_blank" rel="noreferrer">
@@ -36,12 +38,13 @@ export function PointGallery({ point, preview = false }: { point: Point; preview
 }
 
 export function PointDetails({ point }: { point: Point }) {
+  const t = useText()
   return <div className="point-details">
-    {point.vertices ? <p>{point.kind === 'line' ? 'Linie' : 'Fläche'} · {geometryLabel(point.vertices, point.kind)} · {point.vertices.length} Eckpunkte</p>
+    {point.vertices ? <p>{point.kind === 'line' ? t("Linie") : t("Fläche")} · {geometryLabel(point.vertices, point.kind)} · {point.vertices.length} {t("Eckpunkte")}</p>
       : <p>GPS {point.lat.toFixed(6)}, {point.lng.toFixed(6)}</p>}
     {point.description && <p>{point.description}</p>}
     {point.notes && <p className="notes">{point.notes}</p>}
-    {point.tags.length > 0 && <p>Tags {point.tags.join(', ')}</p>}
+    {point.tags.length > 0 && <p>{t("Tags")} {point.tags.join(', ')}</p>}
     <PointGallery key={point.id} point={point} />
   </div>
 }

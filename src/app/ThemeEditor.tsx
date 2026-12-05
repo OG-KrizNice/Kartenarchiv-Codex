@@ -50,7 +50,7 @@ export function ThemeEditor({ colors = template, onSave, onClose }: Props) {
       close()
     }}>
     <header className="editor-header">
-      <h2 id="theme-editor-title">Theme Editor</h2>
+      <h2 id="theme-editor-title">{t("Theme Editor")}</h2>
       <button type="button" className="dialog-close" onClick={close} aria-label={l('Abbrechen')}>×</button>
     </header>
     <form className="editor-scroll" onSubmit={event => {

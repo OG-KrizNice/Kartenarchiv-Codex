@@ -375,3 +375,12 @@ h2.category-heading { cursor: default; }
   .studio-rail svg { width: 1.35rem; height: 1.35rem; }
   .app[data-skin="blurple-studio"]:has(.workspace[data-details="false"]) .footer-settings { display: none; }
 }
+
+/* Keep the geographic workspace and sidebar choreography stable; mirror its text controls. */
+.app[dir="rtl"] .workspace { direction: ltr; }
+.app[dir="rtl"] .workspace > .projects,
+.app[dir="rtl"] .workspace > .object-sidebar,
+.app[dir="rtl"] .map-searches,
+.app[dir="rtl"] .map-draw-status { direction: rtl; }
+.app[dir="rtl"] .studio-rail { border-inline-end: 0; border-right: 1px solid var(--line); }
+.app[dir="rtl"] .workspace .map-canvas { direction: ltr; }

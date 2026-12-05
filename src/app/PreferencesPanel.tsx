@@ -2,7 +2,7 @@ import { ThemeEditor } from './ThemeEditor.tsx'
 import { UpdateSettings } from './UpdateSettings.tsx'
 import type { PasswordRequest } from './ArchivePasswordDialog.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { languages, uiScales, maxClusterRadius, useLabel, useText } from './preferences.ts'
+import { languages, uiScales, maxClusterRadius, useLabel, useText, displayFailure } from './preferences.ts'
 import type { Preferences } from './preferences.ts'
 import { projects } from '../modules/projects/index.ts'
 import type { Project } from '../modules/projects/index.ts'
@@ -30,7 +30,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
   const modal = useRef<HTMLDialogElement>(null)
   const [list, setList] = useState<Project[]>([])
   const [exportCategories, setExportCategories] = useState<Awaited<ReturnType<typeof loadExportCategories>>>([])
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<string | Error>('')
   const [busy, setBusy] = useState(false)
   const [editingTheme, setEditingTheme] = useState(false)
   const [exportSelection, setExportSelection] = useState('')
@@ -64,7 +64,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
     setBusy(true)
     setStatus('')
     try { await operation() }
-    catch (error) { setStatus(error instanceof Error ? error.message : 'Dateiübertragung fehlgeschlagen.') }
+    catch (error) { setStatus(error instanceof Error ? error : new Error('Dateiübertragung fehlgeschlagen.')) }
     finally { setBusy(false) }
   }
 
@@ -95,7 +95,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
             ? { ...value, theme: 'shared', activeSharedThemeId: selected.slice(7) }
             : { ...value, theme: selected as Preferences['theme'], activeSharedThemeId: undefined })
         }}>
-          <option value="system">System</option>
+          <option value="system">{t("System")}</option>
           <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
           <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
           <option value="custom">{t('Eigenes Design','Custom theme','Thème personnalisé','Tema personalizado','Tema personalizzato','Tema personalizado')}</option>
@@ -117,7 +117,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
           onChange({ ...value, sharedThemes: value.sharedThemes.map(entry => entry.id === activeSharedTheme.id
             ? { ...entry, design: { ...entry.design, mode } } : entry) })
         }}>
-          <option value="system">System</option>
+          <option value="system">{t("System")}</option>
           <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
           <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
         </select>
@@ -132,7 +132,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
             })}>×</button></li>)}
       </ul>}
       <div className="settings-fields">
-        <button type="button" disabled={busy} onClick={() => setEditingTheme(true)}>Theme Editor</button>
+        <button type="button" disabled={busy} onClick={() => setEditingTheme(true)}>{t("Theme Editor")}</button>
         <a download="kartenarchiv-design.json" href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(themeDocument(value.customTheme), null, 2))}>
           {t('Designvorlage herunterladen','Download theme template','Télécharger le modèle','Descargar plantilla','Scarica modello','Baixar modelo')}
         </a>
@@ -145,7 +145,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
               const data: unknown = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
               if (isSharedTheme(data)) {
                 if (value.sharedThemes.length >= maxThemes) throw new Error('Die Sammlung enthält bereits 64 Designs.')
-                const design = readSharedTheme(data, file.name.replace(/\.json$/i, '').trim() || 'Importiertes Design')
+                const design = readSharedTheme(data, file.name.replace(/\.json$/i, '').trim() || t("Importiertes Design"))
                 const id = crypto.randomUUID()
                 onChange({ ...value, theme: 'shared', activeSharedThemeId: id, sharedThemes: [...value.sharedThemes, { id, design }] })
               } else {
@@ -186,7 +186,7 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
         const password = await requestPassword('export')
         if (password !== undefined) await exportAllProjects(password)
       })}>{t('Alle Projekte exportieren','Export all projects','Exporter tous les projets','Exportar todos los proyectos','Esporta tutti i progetti','Exportar todos os projetos')}</button>
-      <label>Archiv importieren
+      <label>{t("Archiv importieren")}
         <input disabled={busy} type="file" accept=".zip,.mka,application/zip" onChange={event => {
           const file = event.target.files?.[0]
           event.target.value = ''
@@ -209,14 +209,14 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
         }} />
       </label>
       {pendingArchive && <>
-        {pendingArchive.kind === 'choose' && <label>Archivtyp
+        {pendingArchive.kind === 'choose' && <label>{t("Archivtyp")}
           <select value={importKind} onChange={event => setImportKind(event.target.value === 'category' ? 'category' : 'project')}>
-            <option value="project">Projekt</option><option value="category">Kategorie</option>
+            <option value="project">{t("Projekt")}</option><option value="category">{l("Kategorie")}</option>
           </select>
         </label>}
-        {importKind === 'category' && <label>Zielprojekt
+        {importKind === 'category' && <label>{t("Zielprojekt")}
           <select value={categoryProjectId} onChange={event => setCategoryProjectId(event.target.value)}>
-            <option value="">Bitte wählen</option>
+            <option value="">{t("Bitte wählen")}</option>
             {list.filter(project => !project.archived).map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
         </label>}
@@ -229,11 +229,11 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
           onImport()
           await refreshExportList()
           setStatus(name + ' ✓')
-        })}>Importieren</button>
+        })}>{t("Importieren")}</button>
       </>}
       <UpdateSettings version={version} />
-      <small>Version {version} · {t('Suche über','Search by','Recherche via','Búsqueda por','Ricerca via','Busca via')} <a href="https://versatiles.org/">VersaTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></small>
-      {status && <p role="status">{status}</p>}
+      <small>{t("Version")} {version} · {t('Suche über','Search by','Recherche via','Búsqueda por','Ricerca via','Busca via')} <a href="https://versatiles.org/">VersaTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></small>
+      {status && <p role="status">{status instanceof Error ? displayFailure(t, status.message) : status}</p>}
       <button disabled={busy} onClick={onClose}>{t('Schließen','Close','Fermer','Cerrar','Chiudi','Fechar')}</button>
     </div>
     {editingTheme && <ThemeEditor colors={value.customTheme} onClose={() => setEditingTheme(false)}

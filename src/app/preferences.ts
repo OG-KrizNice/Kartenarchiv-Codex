@@ -1,8 +1,11 @@
 import type { CustomTheme } from '../themes/custom.ts'
 import type { ThemeEntry, ThemeMode } from '../themes/shared.ts'
 import { createContext, useContext } from 'react'
+import { messages } from './translations.ts'
+import { indonesian } from './translations-id.ts'
 
-export const languages = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', pt: 'Português' }
+export const languages = { de: 'Deutsch', en: 'English', 'zh-CN': '简体中文', hi: 'हिन्दी', es: 'Español', ar: 'العربية',
+  fr: 'Français', bn: 'বাংলা', pt: 'Português', id: 'Bahasa Indonesia', ru: 'Русский', it: 'Italiano' }
 export type Locale = keyof typeof languages
 export const themes = ['system', 'dark', 'light', 'contrast', 'custom', 'gta', 'minecraft', 'diablo', 'blurple', 'shared'] as const
 export const uiScales = [50, 75, 90, 100] as const
@@ -11,10 +14,20 @@ export const maxClusterRadius = 420
 export const defaults: Preferences = { language: 'de', theme: 'dark', clusterRadius: 48, sharedThemes: [], uiScale: 90 }
 export const LocaleContext = createContext<Locale>('de')
 export function textFor(language: Locale) {
-  return (de: string, en: string, fr: string, es: string, it: string, pt: string) =>
-    ({ de, en, fr, es, it, pt })[language]
+  return (de: string, en?: string, fr?: string, es?: string, it?: string, pt?: string) => {
+    const prior: Partial<Record<Locale, string>> = { de, en, fr, es, it, pt }
+    if (language === 'id') return Object.hasOwn(indonesian, de) ? indonesian[de] : de
+    const entry = Object.hasOwn(messages, de) ? messages[de] : undefined
+    return entry?.[language] ?? prior[language] ?? de
+  }
 }
 export function useText() { return textFor(useContext(LocaleContext)) }
+export function directionFor(language: Locale) { return language === 'ar' ? 'rtl' : 'ltr' }
+export function displayFailure(t: ReturnType<typeof textFor>, failure: string) {
+  const localized = t(failure)
+  return t('Sprache', 'Language', 'Langue', 'Idioma', 'Lingua', 'Idioma') === 'Sprache' || localized !== failure
+    ? localized : t('Vorgang fehlgeschlagen.')
+}
 
 
 const labels = {
@@ -287,6 +300,6 @@ const labels = {
 } as const
 export function useLabel() { return labelFor(useContext(LocaleContext)) }
 export function labelFor(language: Locale) {
-  const index = Object.keys(languages).indexOf(language) - 1
-  return (key: keyof typeof labels) => labels[key][index] ?? key
+  const t = textFor(language)
+  return (key: keyof typeof labels) => t(key, ...labels[key])
 }

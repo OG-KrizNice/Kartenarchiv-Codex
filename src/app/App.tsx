@@ -16,7 +16,7 @@ import { CategoryEditor } from './CategoryEditor.tsx'
 import { PreferencesPanel } from './PreferencesPanel.tsx'
 import { ArchivePasswordDialog } from './ArchivePasswordDialog.tsx'
 import type { PasswordRequest } from './ArchivePasswordDialog.tsx'
-import { defaults, themes, uiScales, maxClusterRadius, languages, LocaleContext, textFor, labelFor } from './preferences.ts'
+import { defaults, themes, uiScales, maxClusterRadius, languages, LocaleContext, textFor, labelFor, directionFor, displayFailure } from './preferences.ts'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Preferences } from './preferences.ts'
 import { readTheme, template, themeVariables } from '../themes/custom.ts'
@@ -136,7 +136,7 @@ export function App() {
 
   const choosePoint = useCallback((coordinates: { lat: number; lng: number }) => {
     if (!projectId) {
-      setError('Wähle zuerst ein aktives Projekt aus.')
+      setError(t("Wähle zuerst ein aktives Projekt aus."))
       return
     }
     setEditingPoint(null)
@@ -188,7 +188,10 @@ export function App() {
     }).catch(() => setError('Die Einstellungen konnten nicht geladen werden.'))
   }, [])
 
-  useEffect(() => { document.documentElement.lang = preferences.language }, [preferences.language])
+  useEffect(() => {
+    document.documentElement.lang = preferences.language
+    document.documentElement.dir = directionFor(preferences.language)
+  }, [preferences.language])
 
   function changePreferences(value: Preferences) {
     setPreferences(value)
@@ -252,7 +255,7 @@ export function App() {
       for (const child of children.get(id) ?? []) pending.push(child.id)
     }
     if (!vertices.length) {
-      setError('In dieser Kategorie sind keine sichtbaren Einträge vorhanden.')
+      setError(t("In dieser Kategorie sind keine sichtbaren Einträge vorhanden."))
       return
     }
     setTab('map')
@@ -311,7 +314,7 @@ export function App() {
   const closeDetails = useCallback(() => setSelectedId(''), [])
 
   async function deletePoint(point: Point) {
-    if (!window.confirm(`„${point.name}“ und seine Fotos endgültig löschen?`)) return
+    if (!window.confirm(t('„{name}“ und seine Fotos endgültig löschen?').replace('{name}', () => point.name))) return
     setDeletingPoint(true)
     try {
       await archivePoints.removePoint(point.projectId, point.id)
@@ -390,7 +393,7 @@ export function App() {
             data-indented={depth > 0 && depth <= 5 || undefined}>
             <summary className="category-heading">
               <span className="category-dot" style={{ background: category.color }} />
-              <button type="button" className="category-name" title="Kategorie auf der Karte zeigen"
+              <button type="button" className="category-name" title={t("Kategorie auf der Karte zeigen")}
                 onClick={event => {
                   event.preventDefault()
                   event.stopPropagation()
@@ -412,7 +415,7 @@ export function App() {
             {members.map(point => <div className="point-row" key={point.id}>
               <div className="point-row-heading">
                 <PointJump point={point} onJump={() => jumpToPoint(point)} onEdit={() => editPoint(point)} />
-                <button type="button" className="point-menu" aria-label="Details" title="Objektdetails"
+                <button type="button" className="point-menu" aria-label={t("Details")} title={t("Objektdetails")}
                   aria-expanded={selectedId === point.id} onClick={() => {
                     setTab('map')
                     setSelectedId(point.id)
@@ -432,19 +435,19 @@ export function App() {
             }} aria-label={`Kategorie bearbeiten: ${category.name}`}>
               <header className="editor-header">
                 <h2>{category.name}</h2>
-                <button type="submit" form={`category-editor-${category.id}`} className="dialog-close" aria-label="Schließen und speichern" title="Schließen und speichern" disabled={deletingCategory || exportingCategory}>×</button>
+                <button type="submit" form={`category-editor-${category.id}`} className="dialog-close" aria-label={t("Schließen und speichern")} title={t("Schließen und speichern")} disabled={deletingCategory || exportingCategory}>×</button>
               </header>
               <div className="editor-scroll">
-              <label>GPS-Punkte sortieren
+              <label>{t("GPS-Punkte sortieren")}
                 <select value={pointOrder} onChange={event => saveOrder({
                   ...order, points: { ...order.points, [category.id]: event.target.value as PointOrder },
                 })}>
-                  <option value="default">Standard</option>
-                  <option value="name">Name (A–Z)</option>
-                  <option value="name-desc">Name (Z–A)</option>
+                  <option value="default">{t("Standard")}</option>
+                  <option value="name">{t("Name (A–Z)")}</option>
+                  <option value="name-desc">{t("Name (Z–A)")}</option>
                   <option value="id">ID</option>
-                  <option value="newest">Neueste zuerst</option>
-                  <option value="oldest">Älteste zuerst</option>
+                  <option value="newest">{t("Neueste zuerst")}</option>
+                  <option value="oldest">{t("Älteste zuerst")}</option>
                 </select>
               </label>
               <CategoryEditor projectId={projectId} category={category} categories={categories}
@@ -459,8 +462,8 @@ export function App() {
                 {t('Kategorie exportieren','Export category','Exporter la catégorie','Exportar categoría','Esporta categoria','Exportar categoria')}
               </button>
               {order.categories === 'manual' && <div className="category-sort">
-                <button disabled={sorting || index === 0} onClick={() => void moveCategory(category, -1)}>↑ Nach oben</button>
-                <button disabled={sorting || index === siblings.length - 1} onClick={() => void moveCategory(category, 1)}>↓ Nach unten</button>
+                <button disabled={sorting || index === 0} onClick={() => void moveCategory(category, -1)}>↑ {t('Nach oben')}</button>
+                <button disabled={sorting || index === siblings.length - 1} onClick={() => void moveCategory(category, 1)}>↓ {t('Nach unten')}</button>
               </div>}
               <button type="button" className="category-delete" disabled={deletingCategory}
                 onClick={() => setDeleteTarget(category)}>
@@ -471,22 +474,22 @@ export function App() {
               const destination = new FormData(event.currentTarget).get('destination')
               void deleteCategory(category, destination === '__fallback' ? '' : typeof destination === 'string' ? destination : undefined)
             }}>
-              <p>„{category.name}“ löschen?</p>
-              {members.length > 0 && <label>{members.length} GPS-Punkte verschieben nach
+              <p>{t('„{name}“ löschen?').replace('{name}', () => category.name)}</p>
+              {members.length > 0 && <label>{members.length} {t("GPS-Punkte verschieben nach")}
                 <select name="destination" required defaultValue={category.name === 'Ohne Kategorie' ? '' : '__fallback'}>
                   {category.name === 'Ohne Kategorie'
-                    ? <option value="" disabled>Andere Kategorie wählen</option>
-                    : <option value="__fallback">Ohne Kategorie</option>}
+                    ? <option value="" disabled>{t("Andere Kategorie wählen")}</option>
+                    : <option value="__fallback">{l("Ohne Kategorie")}</option>}
                   {categories.filter(item => item.id !== category.id && item.name !== 'Ohne Kategorie')
                     .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </label>}
               {members.length > 0 && category.name === 'Ohne Kategorie' && categories.length === 1 &&
-                <p>Lege zuerst eine Zielkategorie an. Die GPS-Punkte bleiben erhalten.</p>}
+                <p>{t("Lege zuerst eine Zielkategorie an. Die GPS-Punkte bleiben erhalten.")}</p>}
               <div className="actions">
-                <button type="button" disabled={deletingCategory} onClick={() => setDeleteTarget(null)}>Abbrechen</button>
+                <button type="button" disabled={deletingCategory} onClick={() => setDeleteTarget(null)}>{l("Abbrechen")}</button>
                 <button className="danger" disabled={deletingCategory ||
-                  (members.length > 0 && category.name === 'Ohne Kategorie' && categories.length === 1)}>Löschen bestätigen</button>
+                  (members.length > 0 && category.name === 'Ohne Kategorie' && categories.length === 1)}>{t("Löschen bestätigen")}</button>
               </div>
             </form>}
               </div>
@@ -502,7 +505,7 @@ export function App() {
   const studioLayout = shared?.name === blurple.name
   const settingsLabel = t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')
   const displayTheme = sharedMode ?? (preferences.theme === 'system' ? resolveThemeMode('system', systemDark) : preferences.theme)
-  return <LocaleContext.Provider value={preferences.language}><div className="app" data-theme={displayTheme} data-shared-theme={shared ? '' : undefined} data-skin={studioLayout ? 'blurple-studio' : undefined}
+  return <LocaleContext.Provider value={preferences.language}><div className="app" dir={directionFor(preferences.language)} data-theme={displayTheme} data-shared-theme={shared ? '' : undefined} data-skin={studioLayout ? 'blurple-studio' : undefined}
     style={{
       ...(preferences.theme === 'custom' ? themeVariables(preferences.customTheme ?? template) : {}),
       ...(shared && sharedMode ? sharedThemeVariables(shared, sharedMode) : {}),
@@ -511,8 +514,8 @@ export function App() {
     {!projectId && <header className="topbar">
       <h1>Mein Kartenarchiv</h1>
     </header>}
-    {error && <div className="notice" role="alert">{error} <button onClick={() => setError('')}>Schließen</button></div>}
-    {!projectId ? <main className="project-start" aria-label="Projektübersicht">
+    {error && <div className="notice" role="alert">{displayFailure(t, error)} <button onClick={() => setError('')}>{t("Schließen")}</button></div>}
+    {!projectId ? <main className="project-start" aria-label={t("Projektübersicht")}>
       <ProjectPanel key={projectRefresh} selected={projectId} onSelect={selectProject} />
     </main> : <>
       <div className="archive-heading">
@@ -520,7 +523,7 @@ export function App() {
         <p>{projectName}</p>
       </div>
       <main className="workspace" data-tab={tab} data-details={!!selectedPoint}>
-      <aside className="projects" aria-label="Projektinhalte" inert={!!selectedPoint}>
+      <aside className="projects" aria-label={t("Projektinhalte")} inert={!!selectedPoint}>
         {studioLayout && <nav className="studio-rail" aria-label={t('Schnellzugriff','Quick access','Accès rapide','Acceso rápido','Accesso rapido','Acesso rápido')}>
           <button type="button" aria-label={l('Zur Projektübersicht')} title={l('Zur Projektübersicht')} onClick={() => selectProject('')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
@@ -548,27 +551,27 @@ export function App() {
           }} />
         </div>}
         <div className="category-order">
-          <select aria-label="Kategorien sortieren" value={order.categories} onChange={event => saveOrder({
+          <select aria-label={t("Kategorien sortieren")} value={order.categories} onChange={event => saveOrder({
             ...order, categories: event.target.value as CategoryOrder,
           })}>
-            <option value="manual">Manuell sortiert</option>
-            <option value="name">Name (A–Z)</option>
-            <option value="name-desc">Name (Z–A)</option>
+            <option value="manual">{t("Manuell sortiert")}</option>
+            <option value="name">{t("Name (A–Z)")}</option>
+            <option value="name-desc">{t("Name (Z–A)")}</option>
             <option value="id">ID</option>
-            <option value="count">Anzahl der GPS-Punkte (absteigend)</option>
-            <option value="count-asc">Anzahl der GPS-Punkte (aufsteigend)</option>
+            <option value="count">{t("Anzahl der GPS-Punkte (absteigend)")}</option>
+            <option value="count-asc">{t("Anzahl der GPS-Punkte (aufsteigend)")}</option>
           </select>
         </div>
         {renderCategories()}
         </div>
       </aside>
-      <section className="map-panel" aria-label="Kartenansicht">
+      <section className="map-panel" aria-label={t("Kartenansicht")}>
         <div className="map-searches">
             <PointSearch key={projectId} points={points} categories={categories}
               onPick={jumpToPoint} />
             <PlaceSearch online={online} onPick={place => setTarget({ ...place })} />
         </div>
-        <Suspense fallback={<p className="hint" role="status">Karte wird geladen …</p>}>
+        <Suspense fallback={<p className="hint" role="status">{t("Karte wird geladen …")}</p>}>
           {view && <ArchiveMap key={projectId} view={view} online={online} onMove={changeView} target={target} points={projectVisible ? [...grouped.values()].flatMap(({ category, points }) =>
             points.filter(point => category.visible !== false && point.visible !== false).map(point => ({
               ...point, color: category.color, icon: category.icon, clustered: category.clustered,
@@ -591,11 +594,11 @@ export function App() {
             }} />}
         </Suspense>
       </section>
-      <aside className="object-sidebar" aria-label="Objektdetails" inert={!selectedPoint}>
+      <aside className="object-sidebar" aria-label={t("Objektdetails")} inert={!selectedPoint}>
         {selectedPoint && <>
           <header className="object-sidebar-heading">
             <h2>{selectedPoint.name}</h2>
-            <button type="button" aria-label="Objektdetails schließen" onClick={closeDetails}>×</button>
+            <button type="button" aria-label={t("Objektdetails schließen")} onClick={closeDetails}>×</button>
           </header>
           <div className="object-sidebar-content">
             <p className="hint">{categories.find(category => category.id === selectedPoint.categoryId)?.name}</p>
@@ -606,14 +609,14 @@ export function App() {
                 {selectedPoint.visible === false ? l("Punkt einblenden") : l("Punkt ausblenden")}
               </button>
               <button className="danger" disabled={deletingPoint} onClick={() => void deletePoint(selectedPoint)}>
-                Punkt löschen
+                {t("Punkt löschen")}
               </button>
             </div>
           </div>
         </>}
       </aside>
     </main>
-    <nav className="mobile-nav" aria-label="Ansicht">
+    <nav className="mobile-nav" aria-label={t("Ansicht")}>
       <button aria-pressed={tab === 'map'} onClick={() => setTab('map')}>{l("Karte")}</button>
       <button aria-pressed={tab === 'projects'} onClick={() => { closeDetails(); setTab('projects') }}>{l("Punkte und Kategorien")}</button>
     </nav>
@@ -630,20 +633,20 @@ export function App() {
         }
         setPosition(null)
       }} />}
-    {update && <div className="notice" role="status">Ein Update ist verfügbar.
+    {update && <div className="notice" role="status">{t("Ein Update ist verfügbar.")}
       <button onClick={() => {
         if (!document.querySelector('dialog[open]') &&
-            window.confirm('Die App wird neu geladen. Update jetzt installieren?')) {
+            window.confirm(t("Die App wird neu geladen. Update jetzt installieren?"))) {
           update().catch(() => setError('Das Update konnte nicht angewendet werden.'))
         }
-      }}>Aktualisieren</button>
+      }}>{t("Aktualisieren")}</button>
     </div>}
 
     <footer className="app-footer">
       <div className="footer-map-status">
-        {projectId && view && <span>Zoom {view.zoom}</span>}
-        <span className="connection-light" data-online={online} role="status" title={online ? 'Online' : 'Offline'}>
-          <span className="connection-text">{online ? 'Online' : 'Offline'}</span>
+        {projectId && view && <span>{t("Zoom")} {view.zoom}</span>}
+        <span className="connection-light" data-online={online} role="status" title={online ? t('Online') : t('Offline')}>
+          <span className="connection-text">{online ? t('Online') : t('Offline')}</span>
         </span>
       </div>
       <button className="footer-settings" onClick={() => setShowSettings(true)}>⚙ {t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')}</button>

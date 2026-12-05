@@ -12,6 +12,8 @@ Deine Archivdaten bleiben lokal auf deinem Computer. Projekte und Kategorien las
 
 Ein Klick auf ein Objekt der Karte zeigt seine Details rechts. Ein Klick auf freie Karte öffnet die Projektleiste wieder.
 
+Unter **Einstellungen** lassen sich die Sprache und das optionale Design **Blurple Studio** wählen. Gemeinsame Theme-Dateien werden über **Design-JSON laden** importiert.
+
 ### Windows-Download
 
 [Aktuelle Version für Windows x64](https://github.com/OG-KrizNice/Kartenarchiv-Codex/releases/latest)
@@ -25,6 +27,8 @@ Die EXE benötigt kein installiertes Node.js. Chrome oder Microsoft Edge muss au
 Your archive data stays on your computer. Projects and categories can be imported and exported; exports can be protected with a password. The basemap and place search require an internet connection.
 
 Click a map object to see its details on the right. Click an empty spot on the map to return to the project sidebar.
+
+Use **Settings** to choose a language or enable the optional **Blurple Studio** theme. **Load theme JSON** imports shared designs.
 
 ### Windows download
 

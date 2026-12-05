@@ -1,3 +1,4 @@
+import { useText, useLabel } from '../../app/preferences.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { circleMarker, divIcon, icon, latLngBounds, layerGroup, map, marker, tileLayer } from 'leaflet'
 import type { LeafletMouseEvent, Map as LeafletMap } from 'leaflet'
@@ -35,6 +36,9 @@ type Props = {
 }
 
 export default function ArchiveMap({ view, online, onMove, target, points, placing, onPoint, clusterRadius, onEdit, selectedId, onSelect, onClearSelection, onMovePoint, loadPointPhotos, onGeometry, onMoveVertex, onTogglePoint, homeActions }: Props) {
+  const t = useText()
+  const l = useLabel()
+  const zoomIn = t('Vergrößern'), zoomOut = t('Verkleinern')
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<LeafletMap | null>(null)
   const initial = useRef(view)
@@ -56,7 +60,6 @@ export default function ArchiveMap({ view, online, onMove, target, points, placi
   useEffect(() => cancelSelection, [cancelSelection, placing, draft])
   const draftValid = Boolean(draft && validGeometry(draft, draftKind))
   const selectedShape = points.find(point => point.id === selectedId)
-  const draftName = draftKind === 'line' ? 'Linie' : 'Fläche'
 
   function toggleGeometry(kind?: 'line') {
     if (placing) onTogglePoint()
@@ -71,8 +74,6 @@ export default function ArchiveMap({ view, online, onMove, target, points, placi
       minZoom, maxZoom, worldCopyJump: true, doubleClickZoom: false, zoomAnimation: false,
     }).setView([lat, lng], zoom)
     leaflet.attributionControl.setPrefix(false)
-    leaflet.zoomControl.getContainer()?.querySelector('.leaflet-control-zoom-in')?.setAttribute('aria-label', 'Vergrößern')
-    leaflet.zoomControl.getContainer()?.querySelector('.leaflet-control-zoom-out')?.setAttribute('aria-label', 'Verkleinern')
     instance.current = leaflet
     const resize = new ResizeObserver(() => {
       if (container.current?.clientWidth) leaflet.invalidateSize({ animate: false, debounceMoveend: true })
@@ -84,6 +85,15 @@ export default function ArchiveMap({ view, online, onMove, target, points, placi
       instance.current = null
     }
   }, [])
+
+  useEffect(() => {
+    const controls = instance.current?.zoomControl.getContainer()
+    for (const [selector, label] of [['.leaflet-control-zoom-in', zoomIn], ['.leaflet-control-zoom-out', zoomOut]]) {
+      const button = controls?.querySelector(selector)
+      button?.setAttribute('aria-label', label)
+      button?.setAttribute('title', label)
+    }
+  }, [zoomIn, zoomOut])
 
   useEffect(() => {
     const leaflet = instance.current
@@ -296,28 +306,28 @@ export default function ArchiveMap({ view, online, onMove, target, points, placi
   }, [points, clusterRadius, selectObject, editObject, onMovePoint, placing, draft, loadPointPhotos, cancelSelection])
 
   return <div className="map-frame">
-    <div className="map-canvas" aria-label="Interaktive Karte" ref={container} />
-    <div className="map-draw-tools" role="group" aria-label="Kartenwerkzeuge">
+    <div className="map-canvas" aria-label={t("Interaktive Karte")} ref={container} />
+    <div className="map-draw-tools" role="group" aria-label={t("Kartenwerkzeuge")}>
       {homeActions}
-      <button type="button" aria-pressed={placing} onClick={() => { setDraft(null); onTogglePoint() }}>Neuer Punkt</button>
-      <button type="button" aria-pressed={!!draft && !draftKind} onClick={() => toggleGeometry()}>Neue Fläche</button>
-      <button type="button" aria-pressed={!!draft && draftKind === 'line'} onClick={() => toggleGeometry('line')}>Neue Linie</button>
+      <button type="button" aria-pressed={placing} onClick={() => { setDraft(null); onTogglePoint() }}>{l('Neuer Punkt')}</button>
+      <button type="button" aria-pressed={!!draft && !draftKind} onClick={() => toggleGeometry()}>{t("Neue Fläche")}</button>
+      <button type="button" aria-pressed={!!draft && draftKind === 'line'} onClick={() => toggleGeometry('line')}>{t("Neue Linie")}</button>
     </div>
     <div className="map-draw-status">
-      {placing && <small role="status">Position auf der Karte wählen.</small>}
+      {placing && <small role="status">{t("Position auf der Karte wählen.")}</small>}
       {!draft && !placing && selectedShape?.vertices && <small role="status">
-        {geometryLabel(selectedShape.vertices, selectedShape.kind)} · Eckpunkte mit Strg und linker Maustaste verschieben.
+        {geometryLabel(selectedShape.vertices, selectedShape.kind)} · {t('Eckpunkte mit Strg und linker Maustaste verschieben.')}
       </small>}
       {draft && <>
-        <small role="status">Eckpunkte anklicken. {draftValid ? geometryLabel(draft, draftKind)
-          : draftKind ? 'Mindestens zwei aufeinanderfolgende verschiedene Eckpunkte.'
-            : draft.length < 3 ? 'Mindestens drei Eckpunkte.' : 'Ecken dürfen sich nicht kreuzen oder wiederholen.'}</small>
-        <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))}>Ecke zurück</button>
-        <button type="button" disabled={!draftValid} onClick={() => { onGeometry(draft, draftKind); setDraft(null) }}>{draftName} fertig</button>
-        <button type="button" onClick={() => setDraft(null)}>Abbrechen</button>
+        <small role="status">{t("Eckpunkte anklicken.")} {draftValid ? geometryLabel(draft, draftKind)
+          : draftKind ? t("Mindestens zwei aufeinanderfolgende verschiedene Eckpunkte.")
+            : draft.length < 3 ? t("Mindestens drei Eckpunkte.") : t("Ecken dürfen sich nicht kreuzen oder wiederholen.")}</small>
+        <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))}>{t("Ecke zurück")}</button>
+        <button type="button" disabled={!draftValid} onClick={() => { onGeometry(draft, draftKind); setDraft(null) }}>{t(draftKind === 'line' ? t("Linie fertig") : t("Fläche fertig"))}</button>
+        <button type="button" onClick={() => setDraft(null)}>{l("Abbrechen")}</button>
       </>}
     </div>
-    {!online && <p className="map-message" role="status">Offline. Kartenkacheln benötigen Internet.</p>}
-    {online && tileError && <p className="map-message" role="status">Einige Kartenkacheln konnten nicht geladen werden.</p>}
+    {!online && <p className="map-message" role="status">{t("Offline. Kartenkacheln benötigen Internet.")}</p>}
+    {online && tileError && <p className="map-message" role="status">{t("Einige Kartenkacheln konnten nicht geladen werden.")}</p>}
   </div>
 }

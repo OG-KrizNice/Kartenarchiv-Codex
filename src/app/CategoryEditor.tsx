@@ -1,4 +1,4 @@
-import { useLabel } from './preferences.ts'
+import { useLabel, useText, displayFailure } from './preferences.ts'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { archivePoints } from '../modules/points/index.ts'
@@ -29,6 +29,7 @@ export function CategoryEditor({ projectId, category, categories, onSave, formId
   projectId: string; category?: Category; categories: Category[]; onSave: (category: Category) => void; formId?: string
 }) {
   const l = useLabel()
+  const t = useText()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
@@ -50,24 +51,24 @@ export function CategoryEditor({ projectId, category, categories, onSave, formId
         if (!category) form.reset()
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Die Kategorie konnte nicht gespeichert werden.')
+      setError(reason instanceof Error ? reason.message : t("Die Kategorie konnte nicht gespeichert werden."))
     } finally { setPending(false) }
   }
 
   return <form id={formId} className="category-editor" onSubmit={submit}>
     <label>{l("Name")} <input name="name" required maxLength={120} defaultValue={category?.name} /></label>
     <label>{l("Farbe")} <input name="color" type="color" defaultValue={category?.color ?? '#60a5fa'} /></label>
-    <label>Übergeordnete Kategorie
+    <label>{t("Übergeordnete Kategorie")}
       <select name="parentId" defaultValue={category?.parentId ?? ''}>
-        <option value="">Hauptkategorie</option>
+        <option value="">{t("Hauptkategorie")}</option>
         {categories.filter(item => item.id !== category?.id).map(item =>
           <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
     </label>
-    <label>Icon <input name="icon" type="file" accept=".gif,.jpg,.jpeg,.svg,.png" /></label>
+    <label>{t("Icon")} <input name="icon" type="file" accept=".gif,.jpg,.jpeg,.svg,.png" /></label>
     <label className="category-check"><input name="clustered" type="checkbox" defaultChecked={category?.clustered} /> {l("Punkte auf der Karte gruppieren")}</label>
-    {category?.icon && <label className="category-check"><input name="removeIcon" type="checkbox" /> Icon entfernen</label>}
-    {error && <p role="alert">{error}</p>}
+    {category?.icon && <label className="category-check"><input name="removeIcon" type="checkbox" /> {t("Icon entfernen")}</label>}
+    {error && <p role="alert">{displayFailure(t, error)}</p>}
     <button disabled={pending}>{category ? l("Kategorie speichern") : l("Kategorie anlegen")}</button>
   </form>
 }

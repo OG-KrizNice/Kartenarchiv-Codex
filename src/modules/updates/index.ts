@@ -22,18 +22,24 @@ export function selectUpdate(repository: string, version: string, releases: Rele
   if (!repositoryPattern.test(repository)) throw new Error('Gib das öffentliche Repository als Besitzer/Repository ein.')
   const installed = versionParts(version)
   if (!installed) throw new Error('Die installierte Version konnte nicht ermittelt werden.')
-  let update: { version: string; url: string; parts: number[] } | undefined
+  let update: { version: string; url: string; windowsUrl?: string; checksumsUrl?: string; parts: number[] } | undefined
   for (const release of releases) {
     if (!release || release.draft || (!version.includes('-beta.') && release.prerelease)) continue
     const tag = release.tag_name ?? ''
     const parts = versionParts(tag)
     if (!parts || (!version.includes('-beta.') && Number.isFinite(parts[3])) ||
         compare(parts, installed) <= 0 || (update && compare(parts, update.parts) <= 0)) continue
-    const expected = `Mein-Kartenarchiv-${tag.replace(/^v/, '')}.zip`
-    const asset = release.assets?.find(item => item.name === expected)
-    const url = `https://github.com/${repository}/releases/download/${tag}/${expected}`
-    if (asset?.browser_download_url?.toLowerCase() !== url.toLowerCase()) continue
-    update = { version: tag.replace(/^v/, ''), url, parts }
+    const releaseVersion = tag.replace(/^v/, '')
+    const releaseBase = 'https://github.com/' + repository + '/releases/download/' + tag + '/'
+    function verifiedAsset(name: string) {
+      const url = releaseBase + name
+      return release.assets?.find(asset => asset.name === name && asset.browser_download_url?.toLowerCase() === url.toLowerCase()) ? url : undefined
+    }
+    const url = verifiedAsset('Mein-Kartenarchiv-' + releaseVersion + '.zip')
+    if (!url) continue
+    const checksumsUrl = verifiedAsset('SHA256SUMS.txt')
+    const windowsUrl = checksumsUrl ? verifiedAsset('Mein-Kartenarchiv-' + releaseVersion + '-Windows-x64.exe') : undefined
+    update = { version: releaseVersion, url, windowsUrl, checksumsUrl, parts }
   }
   return update
 }

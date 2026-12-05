@@ -1,4 +1,4 @@
-import { useLabel } from './preferences.ts'
+import { useLabel, useText, displayFailure } from './preferences.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { projectLimits, projects } from '../modules/projects/index.ts'
@@ -12,6 +12,7 @@ const failure = (error: unknown) => error instanceof Error && error.name === 'Er
 
 export function ProjectPanel({ selected, onSelect }: { selected: string; onSelect: (id: string, name?: string, visible?: boolean) => void }) {
   const l = useLabel()
+  const t = useText()
   const [items, setItems] = useState<Project[]>([])
   const [archive, setArchive] = useState(false)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -72,7 +73,7 @@ export function ProjectPanel({ selected, onSelect }: { selected: string; onSelec
 
   const visibleItems = items.filter(project => project.archived === archive)
   const fields = dialog?.type === 'edit' ? dialog.project ?? emptyFields : emptyFields
-  const title = dialog?.type === 'delete' ? 'Projekt löschen' : dialog?.project ? 'Projekt bearbeiten' : 'Neues Projekt'
+  const title = dialog?.type === 'delete' ? t("Projekt löschen") : dialog?.project ? t("Projekt bearbeiten") : 'Neues Projekt'
 
   return <>
     <div className="panel-heading"><h2>{l("Projekte")}</h2>
@@ -81,13 +82,13 @@ export function ProjectPanel({ selected, onSelect }: { selected: string; onSelec
         setDialog({ type: 'edit' })
       }}>{l("Neues Projekt")}</button>
     </div>
-    <div className="filters" role="group" aria-label="Projektstatus">
+    <div className="filters" role="group" aria-label={t("Projektstatus")}>
       <button aria-pressed={!archive} onClick={() => setArchive(false)}>{l("Aktiv")}</button>
       <button aria-pressed={archive} onClick={() => setArchive(true)}>{l("Archiviert")}</button>
     </div>
-    {!dialog && error && <p className="error" role="alert">{error}</p>}
-    {!loaded && <button disabled={pending} onClick={() => { setError(''); void refresh() }}>Liste neu laden</button>}
-    {loaded && visibleItems.length === 0 && <p className="hint">{archive ? 'Keine archivierten Projekte.' : 'Noch keine aktiven Projekte.'}</p>}
+    {!dialog && error && <p className="error" role="alert">{displayFailure(t, error)}</p>}
+    {!loaded && <button disabled={pending} onClick={() => { setError(''); void refresh() }}>{t("Liste neu laden")}</button>}
+    {loaded && visibleItems.length === 0 && <p className="hint">{archive ? t("Keine archivierten Projekte.") : t("Noch keine aktiven Projekte.")}</p>}
     <ul className="project-list">
       {visibleItems.map(project => <li key={project.id}>
         <div className="project-name">
@@ -96,7 +97,7 @@ export function ProjectPanel({ selected, onSelect }: { selected: string; onSelec
         </div>
         {project.description && <p>{project.description}</p>}
         {project.notes && <p className="notes">{project.notes}</p>}
-        <p className="hint">{project.visible ? 'Sichtbar' : 'Ausgeblendet'}</p>
+        <p className="hint">{project.visible ? t("Sichtbar") : t("Ausgeblendet")}</p>
         <div className="actions">
           <button disabled={pending} onClick={() => {
             setError('')
@@ -107,12 +108,12 @@ export function ProjectPanel({ selected, onSelect }: { selected: string; onSelec
             await projects.archive(project, !project.archived)
             if (project.id === selected) onSelect('')
           })}>
-            {project.archived ? 'Reaktivieren' : 'Archivieren'}
+            {project.archived ? t("Reaktivieren") : t("Archivieren")}
           </button>
           <button disabled={pending} onClick={() => {
             setError('')
             setDialog({ type: 'delete', project })
-          }}>Löschen</button>
+          }}>{t("Löschen")}</button>
         </div>
       </li>)}
     </ul>
@@ -121,21 +122,21 @@ export function ProjectPanel({ selected, onSelect }: { selected: string; onSelec
       if (!pending) { setError(''); setDialog(null) }
     }}>
       {dialog && <form onSubmit={submit}>
-        <h2 id="project-dialog-title">{title}</h2>
+        <h2 id="project-dialog-title">{t(title)}</h2>
         {dialog.type === 'delete'
-          ? <p>„{dialog.project.name}“ sowie seine Kategorien, Punkte und Bilder werden endgültig aus diesem Browser gelöscht.</p>
+          ? <p>{t('„{name}“ sowie seine Kategorien, Punkte und Bilder werden endgültig aus diesem Browser gelöscht.').replace('{name}', () => dialog.project.name)}</p>
           : <>
             <label>{l("Name")}<input name="name" required maxLength={projectLimits.name} defaultValue={fields.name} /></label>
             <label>{l("Beschreibung")}<textarea name="description" maxLength={projectLimits.description} defaultValue={fields.description} /></label>
-            <label>Notizen<textarea name="notes" maxLength={projectLimits.notes} defaultValue={fields.notes} /></label>
-            <label>Projektfarbe<input name="color" type="color" defaultValue={fields.color} /></label>
-            <label className="checkbox"><input name="visible" type="checkbox" defaultChecked={fields.visible} /> Sichtbar</label>
+            <label>{t("Notizen")}<textarea name="notes" maxLength={projectLimits.notes} defaultValue={fields.notes} /></label>
+            <label>{t("Projektfarbe")}<input name="color" type="color" defaultValue={fields.color} /></label>
+            <label className="checkbox"><input name="visible" type="checkbox" defaultChecked={fields.visible} /> {t("Sichtbar")}</label>
           </>}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <p className="error" role="alert">{displayFailure(t, error)}</p>}
         <div className="actions">
           <button type="button" disabled={pending} onClick={() => { setError(''); setDialog(null) }}>{l("Abbrechen")}</button>
           <button className={dialog.type === 'delete' ? 'danger' : 'primary'} disabled={pending} type="submit">
-            {dialog.type === 'delete' ? 'Endgültig löschen' : l("Speichern")}
+            {dialog.type === 'delete' ? t("Endgültig löschen") : l("Speichern")}
           </button>
         </div>
       </form>}

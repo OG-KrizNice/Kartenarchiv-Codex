@@ -105,3 +105,9 @@ Ein Klick auf einen GPS-Punkt, eine Fläche oder eine Linie klappt die Projektle
 ## 1.0.2 - Theme Editor
 
 Einstellungen → Theme Editor ergänzt Farbwähler, Hex-Eingabe und Live-Vorschau für eigene Oberflächenfarben. Änderungen werden erst beim Speichern als eigenes Design aktiviert.
+
+## 1.0.3 - Gemeinsames Design und Sprachen
+
+Blurple Studio ist ein optionales Design mit kompakter Schnellzugriffsleiste. Die gemeinsame Theme-JSON-Datei lässt sich importieren, dauerhaft auswählen und entfernen. Die aktuelle Systemsprache ändert die Einstellungen nicht: Deutsch bleibt die Vorgabe. Englisch, vereinfachtes Chinesisch, Hindi, Spanisch, Arabisch, Französisch, Bengalisch, Portugiesisch, Indonesisch, Russisch und Italienisch stehen ebenfalls zur Auswahl. Arabische Bedienelemente werden von rechts nach links angezeigt, die Karte bleibt unverändert.
+
+Der Windows-Launcher verwendet das eingebettete App-Symbol auch für die Taskleistenidentität. Bestehende Browserprofile und der lokale App-Port bleiben unverändert. Der Update-Check verlinkt zusätzlich die passende Windows-EXE und die Prüfsummen des Releases. Die EXE wird erst nach dem Schließen manuell ausgetauscht.

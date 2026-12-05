@@ -1,4 +1,4 @@
-import { useLabel } from './preferences.ts'
+import { useLabel, useText } from './preferences.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { searchPlaces } from '../modules/search/index.ts'
@@ -6,6 +6,7 @@ import type { Place } from '../modules/search/index.ts'
 
 export function PlaceSearch({ online, onPick }: { online: boolean; onPick: (place: Place) => void }) {
   const l = useLabel()
+  const t = useText()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Place[]>([])
   const [status, setStatus] = useState('')
@@ -22,13 +23,13 @@ export function PlaceSearch({ online, onPick }: { online: boolean; onPick: (plac
     lastRequest.current = Date.now()
     setBusy(true)
     setResults([])
-    setStatus('Suche läuft …')
+    setStatus(t("Suche läuft …"))
     try {
       const places = await searchPlaces(query.trim(), controller.signal)
       setResults(places)
-      setStatus(places.length ? '' : 'Keine passenden Orte gefunden.')
+      setStatus(places.length ? '' : t("Keine passenden Orte gefunden."))
     } catch {
-      if (!controller.signal.aborted) setStatus('Die Ortssuche ist gerade nicht verfügbar.')
+      if (!controller.signal.aborted) setStatus(t("Die Ortssuche ist gerade nicht verfügbar."))
     } finally {
       request.current = null
       setBusy(false)
@@ -41,7 +42,7 @@ export function PlaceSearch({ online, onPick }: { online: boolean; onPick: (plac
         maxLength={200} onChange={event => setQuery(event.target.value)} />
       <button disabled={!online || busy || !query.trim()}>{l("Suchen")}</button>
     </form>
-    <p role="status">{online ? status : 'Die Ortssuche benötigt Internet.'}</p>
+    <p role="status">{online ? status : t("Die Ortssuche benötigt Internet.")}</p>
     {results.length > 0 && <ul>{results.map((place, index) =>
       <li key={index}><button onClick={() => { onPick(place); setResults([]) }}>{place.label}</button></li>)}</ul>}
   </div>

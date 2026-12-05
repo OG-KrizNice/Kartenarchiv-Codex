@@ -15,6 +15,66 @@ internal static class Launcher
 {
     const string Address = "http://127.0.0.1:4179/";
 
+const string AppId = "OGKrizNice.MeinKartenarchiv";
+    const string AppDisplayName = "Mein Kartenarchiv";
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct PropertyKey
+    {
+        public Guid Format;
+        public uint Id;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    struct PropVariant
+    {
+        [FieldOffset(0)] public ushort Type;
+        [FieldOffset(8)] public IntPtr Value;
+    }
+
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, out PropertyKey key);
+        [PreserveSig] int GetValue(ref PropertyKey key, out PropVariant value);
+        [PreserveSig] int SetValue(ref PropertyKey key, ref PropVariant value);
+        [PreserveSig] int Commit();
+    }
+
+    [DllImport("shell32.dll")]
+    static extern int SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid,
+        [MarshalAs(UnmanagedType.Interface)] out IPropertyStore properties);
+
+    [DllImport("ole32.dll")]
+    static extern int PropVariantClear(ref PropVariant value);
+
+    static bool SetWindowProperty(IPropertyStore store, uint id, string text)
+    {
+        var key = new PropertyKey { Format = new Guid("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3"), Id = id };
+        var value = new PropVariant { Type = 31, Value = Marshal.StringToCoTaskMemUni(text) };
+        try { return store.SetValue(ref key, ref value) == 0; }
+        finally { PropVariantClear(ref value); }
+    }
+
+    static void SetTaskbarIdentity(IntPtr window, string executable)
+    {
+        IPropertyStore properties;
+        var iid = typeof(IPropertyStore).GUID;
+        if (SHGetPropertyStoreForWindow(window, ref iid, out properties) != 0 || properties == null) return;
+        try
+        {
+            // Set the relaunch metadata before Windows assigns the window to the explicit group.
+            if (SetWindowProperty(properties, 2, "\"" + executable + "\"") &&
+                SetWindowProperty(properties, 3, executable + ",-32512") &&
+                SetWindowProperty(properties, 4, AppDisplayName) &&
+                SetWindowProperty(properties, 5, AppId))
+                properties.Commit();
+        }
+        catch (COMException) { /* Use the window icon set below even if Windows denies taskbar metadata. */ }
+        finally { Marshal.ReleaseComObject(properties); }
+    }
+
     [DllImport("user32.dll")]
     static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr kind, IntPtr icon,
         uint flags, uint timeout, out UIntPtr result);
@@ -69,6 +129,7 @@ internal static class Launcher
                         var window = browser.MainWindowHandle;
                         if (window != IntPtr.Zero && window != decorated)
                         {
+                            SetTaskbarIdentity(window, Application.ExecutablePath);
                             UIntPtr ignored;
                             var small = SendMessageTimeout(window, 0x80, UIntPtr.Zero, icon.Handle, 2, 100, out ignored);
                             var large = SendMessageTimeout(window, 0x80, new UIntPtr(1), icon.Handle, 2, 100, out ignored);
