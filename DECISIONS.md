@@ -36,3 +36,7 @@ Projektarchive migrieren die Home-Position nur, wenn im Ziel noch kein eigenes H
 ## Standardpaletten ab 1.0.4
 
 Hell, Dunkel und System teilen die vorhandene Blurple-Studio-Definition. Der Darstellungsmodus bleibt separat von der optionalen Studio-Schnellzugriffsleiste. Gespeicherte Design-Werte werden weiterhin gelesen.
+
+## Canva-Farbpaletten
+
+Die integrierte Sammlung speichert Originalnamen und Farbfelder aus der [Canva-Palettenübersicht](https://www.canva.com/de_de/lernen/schoene-farbpaletten-und-farbkombinationen/). Die App leitet helle und dunkle Oberflächen mit kontrastgeprüften Text- und Akzentfarben ab. Die Standardpalette und eigene Designs verwenden weiterhin ihre vorhandenen Definitionen.

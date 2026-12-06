@@ -1,5 +1,6 @@
 import type { CustomTheme } from '../themes/custom.ts'
-import type { ThemeEntry, ThemeMode } from '../themes/shared.ts'
+import type { ThemeEntry } from '../themes/shared.ts'
+import type { CanvaThemeId } from '../themes/canva.ts'
 import { createContext, useContext } from 'react'
 import { messages } from './translations.ts'
 import { indonesian } from './translations-id.ts'
@@ -7,9 +8,9 @@ import { indonesian } from './translations-id.ts'
 export const languages = { de: 'Deutsch', en: 'English', 'zh-CN': '简体中文', hi: 'हिन्दी', es: 'Español', ar: 'العربية',
   fr: 'Français', bn: 'বাংলা', pt: 'Português', id: 'Bahasa Indonesia', ru: 'Русский', it: 'Italiano' }
 export type Locale = keyof typeof languages
-export const themes = ['system', 'dark', 'light', 'contrast', 'custom', 'gta', 'minecraft', 'diablo', 'blurple', 'shared'] as const
+export const themes = ['system', 'dark', 'light', 'custom', 'shared'] as const
 export const uiScales = [50, 75, 90, 100] as const
-export type Preferences = { language: Locale; theme: (typeof themes)[number]; clusterRadius: number; customTheme?: CustomTheme; sharedThemes: ThemeEntry[]; activeSharedThemeId?: string; blurpleMode?: ThemeMode; uiScale: (typeof uiScales)[number] }
+export type Preferences = { language: Locale; theme: (typeof themes)[number] | CanvaThemeId; clusterRadius: number; customTheme?: CustomTheme; sharedThemes: ThemeEntry[]; activeSharedThemeId?: string; paletteMode?: 'light' | 'dark'; uiScale: (typeof uiScales)[number] }
 export const maxClusterRadius = 420
 export const defaults: Preferences = { language: 'de', theme: 'system', clusterRadius: 48, sharedThemes: [], uiScale: 90 }
 export const LocaleContext = createContext<Locale>('de')

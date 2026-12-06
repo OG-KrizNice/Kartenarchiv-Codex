@@ -233,7 +233,7 @@ test('Einstellungen, Punktbearbeitung und ZIP-Import ohne Duplikate', async ({ p
   await expect(page.getByRole('button', { name: 'Go home' })).toBeEnabled()
 })
 
-test('Kategorien importieren, sortieren und löschen sowie GTA-Design wählen', async ({ page }) => {
+test('Kategorien importieren, sortieren und löschen sowie Canva-Design wählen', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Neues Projekt' }).click()
   await page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true }).fill('Kategorieprüfung')
@@ -265,8 +265,8 @@ test('Kategorien importieren, sortieren und löschen sowie GTA-Design wählen', 
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen bestätigen' }).click()
   await expect(categories).toHaveCount(1)
   await page.getByRole('button', { name: 'Einstellungen' }).click()
-  await page.getByRole('combobox', { name: 'Design', exact: true }).selectOption('gta')
-  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'gta')
+  await page.getByRole('combobox', { name: 'Design', exact: true }).selectOption('canva-01')
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'light')
 })
 
 test('Punktname springt ohne Öffnen, zeigt Fotos beim Überfahren und lässt Punkt löschen', async ({ page, context }) => {

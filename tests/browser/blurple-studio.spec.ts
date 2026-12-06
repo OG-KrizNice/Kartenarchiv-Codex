@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 
 test('Blurple Studio adds a compact rail without changing map or sidebar behavior', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 })
@@ -24,7 +25,7 @@ test('Blurple Studio adds a compact rail without changing map or sidebar behavio
   await expect(rail).toHaveCount(0)
 
   await settings()
-  await preferences.locator('select:has(option[value=blurple])').selectOption('blurple')
+  await preferences.getByLabel('Design-JSON laden').setInputFiles(fileURLToPath(new URL('../../src/themes/blurple-studio.json', import.meta.url)))
   await expect(app).toHaveAttribute('data-skin', 'blurple-studio')
   await expect.poll(background).toBe('#1b1d27')
   await page.emulateMedia({ colorScheme: 'light' })
@@ -69,6 +70,6 @@ test('Blurple Studio adds a compact rail without changing map or sidebar behavio
   await expect(app).toHaveAttribute('data-skin', 'blurple-studio')
   await expect.poll(background).toBe('#1b1d27')
   await settings()
-  await preferences.locator('select:has(option[value=blurple])').selectOption('gta')
+  await preferences.getByRole('combobox', { name: 'Design', exact: true }).selectOption('canva-01')
   await expect(app).not.toHaveAttribute('data-skin', 'blurple-studio')
 })

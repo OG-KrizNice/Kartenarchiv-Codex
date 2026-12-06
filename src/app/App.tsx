@@ -21,6 +21,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Preferences } from './preferences.ts'
 import { readTheme, template, themeVariables } from '../themes/custom.ts'
 import { readSharedTheme, resolveThemeMode, restoreSharedThemes, sharedThemeVariables } from '../themes/shared.ts'
+import { canvaThemes, isCanvaThemeId } from '../themes/canva.ts'
 import blurpleDocument from '../themes/blurple-studio.json'
 
 const ArchiveMap = lazy(() => import('../modules/map/index.tsx'))
@@ -176,10 +177,10 @@ export function App() {
       setPreferences({
         language: value.language && Object.hasOwn(languages, value.language) ? value.language : defaults.language,
         theme: value.theme === 'shared' && !activeSharedThemeId ? 'system'
-          : value.theme && themes.includes(value.theme) ? value.theme : defaults.theme,
+          : value.theme && (isCanvaThemeId(value.theme) || themes.includes(value.theme)) ? value.theme : defaults.theme,
         sharedThemes,
         activeSharedThemeId,
-        blurpleMode: value.blurpleMode === 'light' || value.blurpleMode === 'dark' ? value.blurpleMode : 'system',
+        paletteMode: value.paletteMode === 'dark' ? 'dark' : 'light',
         clusterRadius: typeof value.clusterRadius === 'number' && value.clusterRadius >= 20 && value.clusterRadius <= maxClusterRadius
           ? value.clusterRadius : defaults.clusterRadius,
         uiScale: value.uiScale && uiScales.includes(value.uiScale) ? value.uiScale : defaults.uiScale,
@@ -500,11 +501,12 @@ export function App() {
 
   const standardMode = preferences.theme === 'light' || preferences.theme === 'dark' || preferences.theme === 'system'
     ? preferences.theme : undefined
-  const shared = standardMode || preferences.theme === 'blurple' ? blurple : preferences.theme === 'shared'
-    ? preferences.sharedThemes.find(entry => entry.id === preferences.activeSharedThemeId)?.design : undefined
+  const catalogTheme = isCanvaThemeId(preferences.theme) ? canvaThemes.get(preferences.theme) : undefined
+  const shared = standardMode ? blurple : catalogTheme ?? (preferences.theme === 'shared'
+    ? preferences.sharedThemes.find(entry => entry.id === preferences.activeSharedThemeId)?.design : undefined)
   const sharedMode = shared
-    ? resolveThemeMode(preferences.theme === 'blurple' ? preferences.blurpleMode ?? blurple.mode : standardMode ?? shared.mode, systemDark) : undefined
-  const studioLayout = !standardMode && shared?.name === blurple.name
+    ? resolveThemeMode(catalogTheme ? preferences.paletteMode ?? 'light' : standardMode ?? shared.mode, systemDark) : undefined
+  const studioLayout = preferences.theme === 'shared' && shared?.name === blurple.name
   const settingsLabel = t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')
   const displayTheme = sharedMode ?? preferences.theme
   return <LocaleContext.Provider value={preferences.language}><div className="app" dir={directionFor(preferences.language)} data-theme={displayTheme} data-shared-theme={shared ? '' : undefined} data-skin={studioLayout ? 'blurple-studio' : undefined}

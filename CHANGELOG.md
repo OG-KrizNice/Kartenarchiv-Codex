@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+45 Canva-Farbpaletten ersetzen die integrierten Sonderdesigns. Jede Palette ist in Hell und Dunkel verfügbar. System folgt weiterhin der Geräteauswahl für das Standarddesign.
+
 ## 1.0.4 · 2026-12-05
 
 Hell und Dunkel verwenden die gelieferten Blurple-Studio-Farbpaletten und Verläufe. System folgt der aktuellen Geräteeinstellung und ist die Voreinstellung für neue Installationen. Gespeicherte Design-Auswahlen sowie eigene Designs bleiben erhalten.

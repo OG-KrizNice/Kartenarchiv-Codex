@@ -10,6 +10,7 @@ import { archivePoints } from '../modules/points/index.ts'
 import { sources } from '../config/map.ts'
 import type { MapSource } from '../config/map.ts'
 import { readTheme, themeDocument } from '../themes/custom.ts'
+import { canvaThemes, isCanvaThemeId } from '../themes/canva.ts'
 import { isSharedTheme, maxThemes, readSharedTheme } from '../themes/shared.ts'
 
 async function loadExportCategories(projectList: Project[]) {
@@ -99,25 +100,24 @@ export function PreferencesPanel({ value, onChange, onClose, onImport, source, o
           <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
           <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
           <option value="custom">{t('Eigenes Design','Custom theme','Thème personnalisé','Tema personalizado','Tema personalizzato','Tema personalizado')}</option>
-          <option value="blurple">Blurple Studio</option><option value="gta">GTA 6 · Neon Coast</option>
-          <option value="minecraft">Minecraft · Blockwerk</option>
-          <option value="diablo">Diablo · Glut</option>
-          <option value="contrast">{t('Kontrast','Contrast','Contraste','Contraste','Contrasto','Contraste')}</option>
+          <optgroup label={t('Canva-Farbpaletten','Canva color palettes','Palettes Canva','Paletas de Canva','Palette Canva','Paletas Canva')}>
+            {[...canvaThemes].map(([id, design]) => <option key={id} value={id}>{design.name}</option>)}
+          </optgroup>
           {value.sharedThemes.map(entry => <option key={entry.id} value={'shared:' + entry.id}>{entry.design.name}</option>)}
         </select>
       </label>
-      {(activeSharedTheme || value.theme === 'blurple') && <label>{t('Darstellungsmodus','Appearance mode','Mode d’affichage','Modo visual','Modalità di visualizzazione','Modo de visualização')}
-        <select value={activeSharedTheme?.design.mode ?? value.blurpleMode ?? 'system'} onChange={event => {
+      {(activeSharedTheme || isCanvaThemeId(value.theme)) && <label>{t('Darstellungsmodus','Appearance mode','Mode d’affichage','Modo visual','Modalità di visualizzazione','Modo de visualização')}
+        <select value={activeSharedTheme?.design.mode ?? value.paletteMode ?? 'light'} onChange={event => {
           const mode = event.target.value
           if (mode !== 'light' && mode !== 'dark' && mode !== 'system') return
           if (!activeSharedTheme) {
-            onChange({ ...value, blurpleMode: mode })
+            if (mode !== 'system') onChange({ ...value, paletteMode: mode })
             return
           }
           onChange({ ...value, sharedThemes: value.sharedThemes.map(entry => entry.id === activeSharedTheme.id
             ? { ...entry, design: { ...entry.design, mode } } : entry) })
         }}>
-          <option value="system">{t("System")}</option>
+          {activeSharedTheme && <option value="system">{t("System")}</option>}
           <option value="light">{t('Hell','Light','Clair','Claro','Chiaro','Claro')}</option>
           <option value="dark">{t('Dunkel','Dark','Sombre','Oscuro','Scuro','Escuro')}</option>
         </select>

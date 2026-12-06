@@ -68,7 +68,6 @@ a { color: #a8d0ff; }
 }
 .map-canvas .leaflet-control-zoom a:hover { background: var(--raised); }
 .map-canvas .leaflet-control-zoom a.leaflet-disabled { opacity: .65; }
-.app[data-theme="minecraft"] .map-canvas .leaflet-control-zoom a { border-radius: 2px; }
 .map-canvas .leaflet-control-attribution { background: #18212e; color: #f1f5f9; white-space: normal; }
 .map-canvas .leaflet-control-attribution a { color: #b1d5ff; }
 .map-message { position: absolute; z-index: 500; left: 50%; top: 1rem; transform: translateX(-50%); width: max-content; max-width: 63%; background: var(--surface); padding: .5rem .75rem; border-radius: .5rem; }
@@ -117,10 +116,6 @@ textarea { resize: vertical; }
 .app[data-theme="light"] {
   color-scheme: light; --background: #e8eff5; --surface: #f9fbfd; --text: #17283a;
   --muted: #40586e; --border: #aab9c5; --line: #aab9c5; --raised: #e5eef7;
-}
-.app[data-theme="contrast"] {
-  --background: #090717; --surface: #16122a; --text: #fff9eb;
-  --muted: #e3d8fb; --border: #8873b3; --line: #8873b3; --raised: #271f40;
 }
 .app { background: var(--background); color: var(--text); }
 .app[data-theme="light"] a { color: #15549a; }
@@ -172,23 +167,6 @@ h2.category-heading { cursor: default; }
 .category-heading .category-visibility { width: 18px; height: 18px; min-height: 0; padding: 0; margin-inline-start: auto; flex: none; }
 .category-heading .category-visibility + .category-menu { margin-inline-start: 0; }
 
-.app[data-theme="gta"] {
-  --background: #160f27; --surface: #271937; --text: #fff0fb; --muted: #e8bddc;
-  --line: #845486; --raised: #3a2450; --primary: #bf347e; --focus: #7ff5dc;
-}
-.app[data-theme="gta"] .archive-heading, .app[data-theme="gta"] .topbar {
-  background: linear-gradient(115deg, #32264b, #5e2954 60%, #284650);
-}
-.app[data-theme="minecraft"] {
-  --background: #181e15; --surface: #263822; --text: #f3f5de; --muted: #c3d5a5;
-  --line: #69825a; --raised: #3c4930; --primary: #4b732d; --focus: #f4e090;
-}
-.app[data-theme="minecraft"] :is(button, input, select, dialog, .category-card) { border-radius: 2px; }
-.app[data-theme="diablo"] {
-  --background: #170f0e; --surface: #2a1b18; --text: #f6e8cd; --muted: #d3b89f;
-  --line: #795044; --raised: #3a2520; --primary: #9c3228; --focus: #f4bd6f;
-}
-.app[data-theme="diablo"] :is(h1, h2) { font-family: Georgia, serif; }
 .category-import { display: grid; font-size: .8rem; gap: .2rem; }
 .category-import input { max-width: 13rem; }
 .category-sort { display: flex; flex-wrap: wrap; gap: .45rem; margin: .55rem; }
@@ -253,9 +231,6 @@ h2.category-heading { cursor: default; }
     color-mix(in srgb, var(--surface) 82%, var(--primary)), var(--raised)));
 }
 .app[data-theme="light"] { --header-gradient: linear-gradient(115deg, #f8fbff, #dceaff 55%, #d7f0eb); }
-.app[data-theme="contrast"] { --header-gradient: linear-gradient(115deg, #100c23, #302053 60%, #20154a); }
-.app[data-theme="minecraft"] { --header-gradient: linear-gradient(115deg, #25351e, #3e562b 55%, #3b2e20); }
-.app[data-theme="diablo"] { --header-gradient: linear-gradient(115deg, #241412, #59271e 60%, #321912); }
 .footer-map-status { order: 1; margin-inline-start: auto; display: flex; align-items: center;
   gap: .55rem; color: var(--muted); font-size: .85rem; }
 .connection-light { position: relative; width: .68rem; height: .68rem; border-radius: 50%;
