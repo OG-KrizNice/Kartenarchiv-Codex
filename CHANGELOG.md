@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.0.5 · 2026-12-06
 
 45 Canva-Farbpaletten ersetzen die integrierten Sonderdesigns. Jede Palette ist in Hell und Dunkel verfügbar. System folgt weiterhin der Geräteauswahl für das Standarddesign.
 
