@@ -40,7 +40,7 @@ test('gemeinsames Theme importieren, System live wechseln, speichern und entfern
   await page.getByRole('button', { name: 'Design entfernen: Waldtest' }).click()
   await expect(app).toHaveAttribute('data-shared-theme', '')
   await page.getByRole('button', { name: 'Design entfernen: Zweiter Wald' }).click()
-  await expect(app).not.toHaveAttribute('data-shared-theme', '')
+  await expect.poll(background).toBe('#edf0f5')
   await expect(app).toHaveAttribute('data-theme', 'light')
   await expect(page.getByRole('option', { name: 'Zweiter Wald' })).toHaveCount(0)
   await putTheme('alt.json', { primary: '#813ee3' })

@@ -498,13 +498,15 @@ export function App() {
     })
   }
 
-  const shared = preferences.theme === 'blurple' ? blurple : preferences.theme === 'shared'
+  const standardMode = preferences.theme === 'light' || preferences.theme === 'dark' || preferences.theme === 'system'
+    ? preferences.theme : undefined
+  const shared = standardMode || preferences.theme === 'blurple' ? blurple : preferences.theme === 'shared'
     ? preferences.sharedThemes.find(entry => entry.id === preferences.activeSharedThemeId)?.design : undefined
   const sharedMode = shared
-    ? resolveThemeMode(preferences.theme === 'blurple' ? preferences.blurpleMode ?? blurple.mode : shared.mode, systemDark) : undefined
-  const studioLayout = shared?.name === blurple.name
+    ? resolveThemeMode(preferences.theme === 'blurple' ? preferences.blurpleMode ?? blurple.mode : standardMode ?? shared.mode, systemDark) : undefined
+  const studioLayout = !standardMode && shared?.name === blurple.name
   const settingsLabel = t('Einstellungen','Settings','Paramètres','Ajustes','Impostazioni','Configurações')
-  const displayTheme = sharedMode ?? (preferences.theme === 'system' ? resolveThemeMode('system', systemDark) : preferences.theme)
+  const displayTheme = sharedMode ?? preferences.theme
   return <LocaleContext.Provider value={preferences.language}><div className="app" dir={directionFor(preferences.language)} data-theme={displayTheme} data-shared-theme={shared ? '' : undefined} data-skin={studioLayout ? 'blurple-studio' : undefined}
     style={{
       ...(preferences.theme === 'custom' ? themeVariables(preferences.customTheme ?? template) : {}),

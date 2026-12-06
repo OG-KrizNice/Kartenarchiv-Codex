@@ -32,3 +32,7 @@ Punkt- und Kategorieeditoren speichern beim Schliessen ueber X oder Escape. Ungu
 Flächen verwenden dieselbe Projektablage wie GPS-Punkte und ergänzen eine Eckpunktliste. Exporte mit Flächen verwenden Projektformat 3, damit ältere Anwendungen Flächen nicht versehentlich als Punkte importieren.
 Linien verwenden dieselbe Projektablage wie Flächen. Projekt- und Kategorieexporte mit Linien nutzen Format 4. Die Updateprüfung verwendet fest OG-KrizNice/Kartenarchiv-Codex.
 Projektarchive migrieren die Home-Position nur, wenn im Ziel noch kein eigenes Home gespeichert ist. Kategorieimporte übernehmen kein Home.
+
+## Standardpaletten ab 1.0.4
+
+Hell, Dunkel und System teilen die vorhandene Blurple-Studio-Definition. Der Darstellungsmodus bleibt separat von der optionalen Studio-Schnellzugriffsleiste. Gespeicherte Design-Werte werden weiterhin gelesen.

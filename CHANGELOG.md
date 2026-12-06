@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4 · 2026-12-05
+
+Hell und Dunkel verwenden die gelieferten Blurple-Studio-Farbpaletten und Verläufe. System folgt der aktuellen Geräteeinstellung und ist die Voreinstellung für neue Installationen. Gespeicherte Design-Auswahlen sowie eigene Designs bleiben erhalten.
+
 ## 0.1.0 · Phase 1 · 2026-11-30
 Responsives Kartenarchiv mit Leaflet, lokaler Projektverwaltung und PWA-Konfiguration implementiert. Drei Unit-Tests bestanden. Abhängigkeiten, Produktionsbuild und Browserprüfung sind noch offen.
 
